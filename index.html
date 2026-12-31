@@ -897,6 +897,17 @@ html:has(#legal[open]){overflow:hidden}
 #legal p{margin:12px 0;color:#374357}
 #legal a{color:#164aba;text-decoration:underline}
 @media(max-width:760px){.legal-links{gap:0 12px;font-size:12px}.legal-links span{display:none}.finale footer{gap:10px}.finale footer .brand{display:none}.finale footer .up{font-size:12px}.legal-links button:first-of-type{width:100%;text-align:left}}
+.faq{pointer-events:auto;display:grid;grid-template-columns:37% 1fr;gap:5%;padding-block:clamp(60px,8vw,140px) 5svh}
+.faq h2{font-size:clamp(34px,4.3vw,86px);line-height:1.04;letter-spacing:-.06em}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:18px;cursor:pointer;list-style:none;padding:1.15em 0;font-size:clamp(18px,1.65vw,32px);font-weight:550;line-height:1.23;letter-spacing:-.035em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.45em;color:var(--glass);transition:transform .32s ease;font-weight:400}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{max-width:48em;font-size:clamp(16px,1.22vw,23px);line-height:1.5;color:var(--secondary);padding:0 2em 1.5em 0}
+@media(max-width:850px){.faq{grid-template-columns:1fr;gap:26px}}
+@media(prefers-reduced-motion:no-preference){.faq details[open] p{animation:lift-glass .34s ease-out}}
 </style>
 
 </head>
@@ -1120,9 +1131,17 @@ html:has(#legal[open]){overflow:hidden}
       </form>
       <div class="terms">
         <p><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg><span>Демо-версию сайта делаю бесплатно.</span></p>
-        <p><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>После запуска 30 дней поддерживаю сайт и вношу правки.</span></p>
+        <p><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>После запуска вношу правки в течение двух недель и поддерживаю сайт 30 дней.</span></p>
         <p><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span>Домен вы покупаете сами. Он не входит в стоимость работы.</span></p>
       </div>
+      </div>
+    </section>
+    <section class="wrap faq" id="faq" aria-labelledby="questions">
+      <h2 id="questions">Частые вопросы</h2>
+      <div>
+        <details><summary>Можно ли заказать правки?</summary><p>Да, я вношу правки в течение двух недель после запуска сайта.</p></details>
+        <details><summary>Можно ли самостоятельно редактировать сайт?</summary><p>Да, вы получите исходный код и сможете самостоятельно менять содержимое и оформление сайта.</p></details>
+        <details><summary>Как происходит оплата?</summary><p>Вы оплачиваете работу после того, как я передам вам все файлы сайта и исходный код.</p></details>
       </div>
     </section>
 
@@ -1185,9 +1204,9 @@ html:has(#legal[open]){overflow:hidden}
       <h2>Условия заказа</h2>
       <p>Цены и сроки на сайте ориентировочные. Расчёт помогает оценить бюджет. Он не является публичной офертой. Нажатие на кнопку связи не оформляет заказ и не создаёт обязанности оплатить работу.</p>
       <h3>До начала проекта</h3>
-      <p>Демо-версия бесплатна. До начала платной работы мы согласуем задачи, состав страниц, итоговую стоимость, сроки, оплату, порядок приёмки и права на результат.</p>
+      <p>Демо-версия бесплатна. Вы оплачиваете работу после получения всех файлов сайта и исходного кода. До начала работы мы согласуем задачи, состав страниц, итоговую стоимость, сроки, оплату, порядок приёмки и права на результат.</p>
       <h3>После запуска</h3>
-      <p>Поддержка и правки доступны в течение 30 дней после запуска. Домен приобретается заказчиком отдельно. Условия размещения сайта согласуем перед публикацией. Эти условия не ограничивают права заказчика, предусмотренные законом.</p>
+      <p>После запуска правки доступны в течение двух недель, поддержка — в течение 30 дней. Домен приобретается заказчиком отдельно. Условия размещения сайта согласуем перед публикацией. Эти условия не ограничивают права заказчика, предусмотренные законом.</p>
     </article>
   </dialog>
 <script>
@@ -2420,5 +2439,6 @@ html:has(#legal[open]){overflow:hidden}
 </script>
 </body>
 </html>
+
 
 
