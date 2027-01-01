@@ -908,6 +908,11 @@ html:has(#legal[open]){overflow:hidden}
 .faq p{max-width:48em;font-size:clamp(16px,1.22vw,23px);line-height:1.5;color:var(--secondary);padding:0 2em 1.5em 0}
 @media(max-width:850px){.faq{grid-template-columns:1fr;gap:26px}}
 @media(prefers-reduced-motion:no-preference){.faq details[open] p{animation:lift-glass .34s ease-out}}
+.model[data-kind=shop] .sample .insignia{display:grid}
+.model[data-kind=shop] .model-base{--tint:240,138,51}
+.bill #total{font-size:clamp(26px,3.8vw,72px);line-height:1.15}
+.breakdown{flex-wrap:wrap;row-gap:4px}
+@media(max-width:760px){.bill #total{font-size:clamp(24px,8vw,44px)}}
 </style>
 
 </head>
@@ -1078,20 +1083,21 @@ html:has(#legal[open]){overflow:hidden}
         <fieldset>
           <legend class="sr-only">Выберите тип сайта</legend>
           <label class="choice">
-            <input type="radio" name="type" id="landing" value="3000" checked>
+            <input type="radio" name="type" id="landing" value="3000" data-upper="5000" checked>
             <span class="option"><strong>Лендинг</strong><span>Одна страница для продукта, услуги или события.</span><span class="deadline">Срок разработки — до недели</span></span>
-            <span class="cost">от 3 000 ₽</span>
+            <span class="cost">3 000–5 000 ₽</span>
           </label>
           <label class="choice">
-            <input type="radio" name="type" id="card" value="7000">
+            <input type="radio" name="type" id="card" value="7000" data-upper="10000">
             <span class="option"><strong>Сайт-визитка</strong><span>Контакты, адрес, схема проезда, онлайн-меню и другая информация о вашем бизнесе.</span><span class="deadline">Срок разработки — 1–2 недели</span></span>
-            <span class="cost">от 7 000 ₽</span>
+            <span class="cost">7 000–10 000 ₽</span>
           </label>
           <label class="choice">
-            <input type="radio" name="type" id="booking" value="12000">
+            <input type="radio" name="type" id="booking" value="14000" data-upper="19000">
             <span class="option"><strong>Сайт с онлайн-записью</strong><span>Клиент выбирает услугу, удобную дату и время.</span><span class="deadline">Срок разработки — до месяца</span></span>
-            <span class="cost">от 12 000 ₽</span>
+            <span class="cost">14 000–19 000 ₽</span>
           </label>
+          <label class="choice"><input type="radio" name="type" id="shop" value="24000"><span class="option"><strong>Интернет-магазин</strong><span>Каталог товаров, корзина и оформление заказа.</span><span class="deadline">Срок разработки обсудим индивидуально</span></span><span class="cost">от 24 000 ₽</span></label>
           <div class="extra">
             <label for="pages" class="option"><strong>Дополнительные страницы</strong><span>+1 000 ₽ за страницу</span></label>
             <div class="stepper">
@@ -1118,8 +1124,8 @@ html:has(#legal[open]){overflow:hidden}
           </div>
           <div class="bill-content">
             <h3>Предварительная стоимость</h3>
-            <output id="total" for="landing card booking pages" aria-live="polite">от 3 000 ₽</output>
-            <div class="breakdown"><span id="kind">Лендинг</span><span id="base">3 000 ₽</span></div>
+            <output id="total" for="landing card booking shop pages" aria-live="polite">3 000–5 000 ₽</output>
+            <div class="breakdown"><span id="kind">Лендинг</span><span id="base">3 000–5 000 ₽</span></div>
             <div class="breakdown"><span id="count">Доп. страницы × 0</span><span id="extras">0 ₽</span></div>
           </div>
           <div class="bill-actions">
@@ -1321,7 +1327,7 @@ html:has(#legal[open]){overflow:hidden}
   const feedback = get('#feedback');
   const copy = get('#copy');
   const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
-  const maxPages = Math.floor((Number.MAX_SAFE_INTEGER - 12000) / 1000);
+  const maxPages = Math.floor((Number.MAX_SAFE_INTEGER - 24000) / 1000);
   const pageCount = () => Math.min(maxPages, Math.max(0, Math.trunc(pages.valueAsNumber || 0)));
   let summary, timer;
   function resetCopy() {
@@ -1335,16 +1341,17 @@ html:has(#legal[open]){overflow:hidden}
     const price = Number(selected.value);
     const count = pageCount();
     const extra = count*1000;
-    const total = 'от ' + money(price + extra);
+    const quote = n => selected.dataset.upper ? (price+n).toLocaleString('ru-RU')+'–'+money(Number(selected.dataset.upper)+n) : 'от '+money(price+n);
+    const total = quote(extra);
     minus.disabled = !count;
     plus.disabled = count >= maxPages;
     get('#kind').textContent = type;
     get('#count').textContent = 'Доп. страницы × ' + count;
-    get('#base').textContent = money(price);
+    get('#base').textContent = quote(0);
     get('#extras').textContent = money(extra);
     get('#total').textContent = total;
     calculator.dispatchEvent(new CustomEvent('quotation',{detail:{kind:selected.id,count}}));
-    summary = ['Здравствуйте! Хочу обсудить сайт.', type + ' — от ' + money(price),
+    summary = ['Здравствуйте! Хочу обсудить сайт.', type + ' — ' + quote(0),
       'Дополнительные страницы — ' + count + ' × 1 000 ₽',
       'Предварительная стоимость — ' + total].join('\n');
     resetCopy();
