@@ -1148,27 +1148,38 @@ html:has(#brief[open]){overflow:hidden}
 #brief{width:min(580px,94vw);max-width:none;max-height:90dvh;padding:0 clamp(18px,4vw,36px) 25px;color:#f7f9fc;background:linear-gradient(135deg,#182032,#0e1119 70%);border:1px solid #ffffff30;border-radius:26px;overscroll-behavior:contain;color-scheme:dark;scroll-padding-top:80px}
 #brief::backdrop{background:#050814b8;backdrop-filter:blur(8px)}
 @media(prefers-reduced-motion:no-preference){
+  #brief[open] {
+    opacity:0; transform:translateY(24px) scale(.96);
+    transition:opacity .32s ease-in-out,transform .34s cubic-bezier(.36,0,.37,1);
+  }
+  #brief[open]:not(.shown) {pointer-events:none}
+  #brief[open].shown {
+    opacity:1; transform:none;
+    transition:opacity .24s ease-out,transform .42s cubic-bezier(.2,.8,.25,1);
+  }
+  #brief[open]::backdrop {opacity:0;transition:opacity .34s ease-in-out}
+  #brief[open].shown::backdrop {opacity:1}
   @supports (transition-behavior:allow-discrete) and (overlay:auto) {
-    :is(#brief,#legal) {
+    #legal {
       opacity:0; transform:translateY(12px) scale(.985);
       transition:opacity .19s ease-in,transform .2s ease-in,display .2s allow-discrete,overlay .2s allow-discrete;
     }
-    :is(#brief,#legal)[open] {
+    #legal[open] {
       opacity:1; transform:none;
       transition:opacity .24s ease-out,transform .42s cubic-bezier(.2,.8,.25,1);
     }
-    :is(#brief,#legal)::backdrop {
+    #legal::backdrop {
       opacity:0; transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;
     }
-    :is(#brief,#legal)[open]::backdrop { opacity:1 }
+    #legal[open]::backdrop { opacity:1 }
     @starting-style {
-      :is(#brief,#legal)[open] {opacity:0;transform:translateY(22px) scale(.96)}
-      :is(#brief,#legal)[open]::backdrop {opacity:0}
+      #legal[open] {opacity:0;transform:translateY(22px) scale(.96)}
+      #legal[open]::backdrop {opacity:0}
     }
   }
   @supports not ((transition-behavior:allow-discrete) and (overlay:auto)) {
-    :is(#brief,#legal)[open]{animation:brief-enter .42s cubic-bezier(.2,.8,.25,1)}
-    :is(#brief,#legal)[open]::backdrop{animation:brief-shade .32s ease-out}
+    #legal[open]{animation:brief-enter .42s cubic-bezier(.2,.8,.25,1)}
+    #legal[open]::backdrop{animation:brief-shade .32s ease-out}
   }
   #brief[open] #review:not([hidden]), #brief[open] #draft:not([hidden]) {
     animation:panel-enter .32s var(--ease);
@@ -1937,11 +1948,31 @@ html:has(#brief[open]){overflow:hidden}
     }
     displayQuote();edit();
     if(!usePrice)box.dispatchEvent(new Event('fromcontacts'));
-    box.showModal();box.scrollTop=0;
+    box.showModal();
+    box.scrollTop=0;
+    box.classList.add('shown');
+  }
+  async function closeBrief(){
+    if(!box.open||!box.classList.contains('shown'))return;
+    // Keep the dialog modal and the page locked until the fade finishes.
+    box.classList.remove('shown');
+    const transitions=box.getAnimations?.();
+    if(transitions?.length)await Promise.allSettled(transitions.map(t=>t.finished));
+    if(box.open&&!box.classList.contains('shown'))box.close();
   }
   byId('with-price').onclick=()=>open(true);
   byId('start-brief').onclick=()=>open(false);
-  byId('close-brief').onclick=()=>box.close();
+  byId('close-brief').onclick=closeBrief;
+  // Repeated Escape can trigger a non-cancelable native close mid-transition.
+  box.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing)return;
+    e.preventDefault();
+    closeBrief();
+  });
+  box.addEventListener('cancel',e=>{
+    e.preventDefault();
+    closeBrief();
+  });
   byId('edit').onclick=edit;
   const links=[...document.querySelectorAll('.finale .messengers a')].map(a=>{
     const link=a.cloneNode(true);
