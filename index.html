@@ -640,6 +640,59 @@ body { overflow-x:clip }
   .chapters-text li[inert]:has(~ li:not([inert])) { transform:translateY(-13px) }
 }
 
+/* Signature between the last project and the working process. */
+#about { display:flow-root; position:relative }
+.about-pin { overflow:clip }
+.about-layout {
+  display:grid; grid-template-columns:52% 48%; align-items:center;
+  padding-block:clamp(44px,7vw,100px);
+}
+.about-copy { position:relative; z-index:1 }
+.about-copy h2 { font-size:clamp(46px,min(5.52vw,10svh),105px) }
+.about-copy p {
+  max-width:25.5em; margin:clamp(18px,3.8svh,40px) 0;
+  font-size:clamp(18px,min(1.72vw,3.35svh),32px);
+  font-weight:440; line-height:1.43; color:#d5dce9; text-wrap:pretty;
+}
+.about-copy .solid { color:var(--ink); background:var(--white); gap:.7em }
+.about-copy .solid:hover { background:#d8e6ff }
+.about-copy svg { width:1.28em; fill:currentColor }
+.about-mark {
+  position:relative; justify-self:center; width:min(122%,87svh);
+  aspect-ratio:1.22; display:grid; place-items:center; pointer-events:none;
+}
+.about-mark::before {
+  content:""; position:absolute; inset:-18%;
+  background:radial-gradient(closest-side,#243e70a3,transparent);
+}
+.about-mark svg { position:absolute; width:70%; transform:rotate(-8deg) }
+.about-mark canvas { position:absolute; width:100%; height:100% }
+.about-mark.rendered svg,.about-mark:not(.rendered) canvas { visibility:hidden }
+@media(max-width:760px) {
+  .about-layout { grid-template-columns:100%; max-width:500px; row-gap:1svh }
+  .about-mark { grid-row:1; width:min(94%,40svh) }
+  .about-copy h2 { font-size:clamp(36px,10vw,50px) }
+  .about-copy p { margin:clamp(14px,2.4svh,25px) 0; font-size:clamp(16px,min(4.6vw,2.42svh),20px) }
+  .about-copy .button { min-height:48px; font-size:15px }
+}
+@media(max-width:760px) and (max-height:680px) {
+  .about-mark { width:30svh }
+  .about-copy p { font-size:15px; line-height:1.36; margin:12px 0 16px }
+}
+@media(min-height:525px) and (prefers-reduced-motion:no-preference) {
+  /* Hold the mark until the ring has covered it, including on reverse scroll. */
+  #about { height:234svh; margin-bottom:-100svh; scroll-margin-top:0 }
+  .about-pin { position:sticky; top:0; margin-top:-100svh; opacity:0 }
+  .about-pin[inert] { pointer-events:none }
+  .about-layout { height:100svh; padding-block:min(var(--bar),82px) 2svh }
+  .about-copy svg { transition:transform .35s var(--ease) }
+  .about-copy a:hover svg { transform:rotate(-12deg) translate(1px,-1px) }
+  @media(max-width:760px) {
+    #about { height:245svh }
+    .about-layout { align-content:center }
+  }
+}
+
 /* The four positions share one live WebGL mesh. */
 .process { display:block; margin:0; scroll-margin-top:0 !important; height:400svh; --paper-light:0; background:var(--night) }
 .process-pin { position:sticky; top:0; height:100svh; min-height:535px; isolation:isolate; overflow:clip }
@@ -920,7 +973,9 @@ body { overflow-x:clip }
 /* Shared sticky interval, preserving both anchor positions. */
 @media (min-height:525px) and (prefers-reduced-motion:no-preference) {
   #cases { height:calc(var(--window) + var(--travel) - var(--rail) + 100svh); margin-bottom:-100svh }
-  #process { display:flow-root }
+  /* Only the sticky pin paints the background during the shared interval. */
+  #process { display:flow-root; background:transparent; pointer-events:none }
+  #process .process-pin:not([inert]) { pointer-events:auto }
   #process .process-pin { margin-top:-100svh; opacity:0 }
   .process-pin[inert] { pointer-events:none }
   #contacts { display:flow-root }
@@ -1405,6 +1460,27 @@ html:has(#brief[open]){overflow:hidden}
                 <button type="button" aria-label="Следующий кейс"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <div class="about-pin">
+        <div class="wrap about-layout">
+          <div class="about-copy">
+            <h2 id="about-title">Обо мне</h2>
+            <p>Привет, я Лев. В интернете меня можно найти под ником whysero. Я сам разрабатываю сайты и общаюсь с заказчиками напрямую. Если у вас пока есть только идея, расскажите, чем вы занимаетесь. Вместе разберёмся, что ваши клиенты должны суметь сделать на сайте.</p>
+            <a class="button solid" href="https://t.me/whysero" target="_blank" rel="noopener noreferrer" aria-label="Написать мне в Telegram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-telegram"/></svg>Написать мне
+            </a>
+          </div>
+          <div class="about-mark" aria-hidden="true">
+            <svg viewBox="0 0 56 38">
+              <defs><linearGradient id="silver-w" x2=".32" y2="1"><stop stop-color="#7797ce"/><stop offset=".35" stop-color="#fff"/><stop offset=".57" stop-color="#5974aa"/><stop offset=".9" stop-color="#dfeeff"/></linearGradient></defs>
+              <path fill="url(#silver-w)" d="M0 3h10.3l3.2 19.7L23.1 3h9.2l3.4 19.7L45 3h10.8L39.2 35H29l-3.3-18.2L16.8 35H6.1z"/>
+            </svg>
+            <canvas id="monogram"></canvas>
           </div>
         </div>
       </div>
@@ -2404,6 +2480,120 @@ html:has(#brief[open]){overflow:hidden}
     }
     return {gl,clear,attribute,uniform:key=>gl.getUniformLocation(prog,key)};
   };
+  // Four pieces cut along the three folds of the header mark, in its 56×38 viewBox.
+  window.monogramStudio=canvas=>{
+    const vertex=`
+      attribute vec3 point, normal;
+      attribute float piece;
+      uniform vec4 pose;
+      varying vec3 vPoint, vNormal;
+      varying vec2 local;
+      mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+      void main(){
+        float side = mod(piece,2.)*2.-1.;
+        float k = piece-1.5;
+        float join = 1.-smoothstep(.10+.045*piece,.73+.055*piece,pose.x);
+        float depart = pose.y;
+        float t = pose.z;
+        float center = k*11.1;
+        vec3 p = point - vec3(center,0.,0.);
+        vec3 n = normal;
+        local=p.xy;
+        mat2 pitch=rot(join*side*1.12-.18+.078*sin(t*.71)-depart*.64);
+        mat2 yaw=rot(.29+.145*sin(t*.56)+join*(k*.62+1.93)-depart*(1.9+side*.56));
+        mat2 roll=rot(.14+.035*cos(t*.85)+join*k*.49+depart*.76);
+        p.yz=pitch*p.yz; n.yz=pitch*n.yz;
+        p.xz=yaw*p.xz; n.xz=yaw*n.xz;
+        p.x+=center+join*k*6.;
+        p.y+=join*side*9.+.8*sin(t*.9);
+        p.z+=join*(side*12.-14.)-depart*36.;
+        p.xy=roll*p.xy; n.xy=roll*n.xy;
+        vNormal=n;
+        vPoint=p;
+        float lens=118.-p.z;
+        vec2 screen=p.xy*vec2(1.,pose.w)*3.08;
+        gl_Position=vec4(screen,-p.z,lens);
+      }`;
+    const fragment=`
+      precision highp float;
+      varying vec3 vPoint, vNormal;
+      varying vec2 local;
+      uniform vec4 pose;
+      ${lighting}
+      void main(){
+        vec3 n=normalize(vNormal);
+        // A shallow crown on the polished faces bends the reflected softboxes.
+        n=normalize(n+vec3(local.x*.013,local.y*.013,0.)*abs(n.z));
+        vec3 viewDir=normalize(vec3(0.,0.,118.)-vPoint);
+        vec3 r=reflect(-viewDir,n);
+        float fresnel=pow(1.-clamp(abs(dot(n,viewDir)),0.,1.),2.);
+        float band=r.y+.46*r.x+.012*vPoint.x+.22*sin(.79*pose.z);
+        vec3 color=studio(r)*.76+vec3(.055,.078,.14);
+        color+=vec3(.68,.81,1.)*bar(band-.22,.13,.42);
+        color+=vec3(.35,.52,1.)*bar(band+.67,.08,.28);
+        color+=vec3(.92,.98,1.)*(bar(band+.36,.014,.042)+.36*bar(band+.46,.03,.095));
+        color+=vec3(.66,.8,1.)*fresnel;
+        color*=.68+.37*smoothstep(-4.,5.,vPoint.z);
+        gl_FragColor=vec4(1.13*(1.-exp(-1.27*color)),1.);
+      }`;
+    const program=window.studioGL(canvas,vertex,fragment);
+    if(!program)return;
+    const {gl,attribute,uniform,clear}=program;
+    const parts=[
+      [[0,3],[10.3,3],[13.5,22.7],[11.3,35],[6.1,35]],
+      [[11.3,35],[13.5,22.7],[23.1,3],[28,3],[25.7,16.8],[16.8,35]],
+      [[28,3],[32.3,3],[35.7,22.7],[33.5,35],[29,35],[25.7,16.8]],
+      [[33.5,35],[35.7,22.7],[45,3],[55.8,3],[39.2,35]]
+    ];
+    const points=[], normals=[], pieces=[], indices=[];
+    parts.forEach((path,id)=>{
+      const outline=[];
+      const edges=path.map(([x,y],i)=>{
+        const [u,v]=path[(i+1)%path.length], len=Math.hypot(u-x,v-y);
+        return [(v-y)/len,(u-x)/len];
+      });
+      // Inset the convex outline, then sweep a rounded bevel around it.
+      path.forEach(([x,y],i)=>{
+        const [ax,ay]=edges[(i+edges.length-1)%edges.length], [bx,by]=edges[i];
+        const d=1.48/(1+ax*bx+ay*by);
+        for(let j=0;j<=8;j++){
+          const u=ax*(8-j)+bx*j, v=ay*(8-j)+by*j, length=Math.hypot(u,v);
+          outline.push([x-27.9-d*(ax+bx),19-y-d*(ay+by),u/length,v/length]);
+        }
+      });
+      const start=pieces.length, count=outline.length;
+      for(let side of [-1,1]){
+        for(let j=0;j<=8;j++){
+          const a=(side===1?j:8-j)*Math.PI/16, r=Math.cos(a), z=side*Math.sin(a);
+          const base=pieces.length;
+          outline.forEach(([x,y,u,v],i)=>{
+            points.push(x+u*(.29+r*1.08),y+v*(.29+r*1.08),side*2.35+z*1.08);
+            normals.push(u*r,v*r,z);
+            pieces.push(id);
+            if(base>start){
+              const m=base+i, n=base+(i+1)%count;
+              indices.push(m-count,n-count,n,n,m,m-count);
+            }
+          });
+        }
+      }
+      for(const face of [start,pieces.length-count]){
+        for(let j=2;j<count;j++)indices.push(face,face+j-1,face+j);
+      }
+    });
+    attribute('point',3,points);
+    attribute('normal',3,normals);
+    attribute('piece',1,pieces);
+    gl.enable(gl.DEPTH_TEST);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    const pose=uniform('pose');
+    return (w,h,enter,leave,time)=>{
+      clear(w,h,Math.min(Math.max(1.6,devicePixelRatio),3,1600/w));
+      gl.uniform4f(pose,enter,leave,time,w/h);
+      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    };
+  };
   // A continuous tube around a trefoil, with an independent moving light.
   function knotStudio(canvas){
     const vertex=`
@@ -2711,6 +2901,8 @@ html:has(#brief[open]){overflow:hidden}
   const simple=()=>reduced.matches||short.matches;
   const cases=$('.cases'), process=$('.process'), pin=$('.process-pin'), show=$('.show');
   const stage=$('.theatre'), turn=$('.turntable'), finale=$('.finale'), wButton=$('.burst');
+  const about=$('#about'), bio=$('.about-pin'), bioCopy=$('.about-copy'), logo=$('.about-mark');
+  const monogram=$('#monogram');
   const header=$('header'), art=$('.art img');
   const pages=all('.frame'), texts=all('.project-copy article'), steps=all('.chapters-text li');
   const selectors=all('.chapters button'), views=all('.devices button');
@@ -2746,7 +2938,7 @@ html:has(#brief[open]){overflow:hidden}
     };
   }
   const deck=channel(14), phase=channel(10);
-  let requested=null, camera;
+  let requested=null, camera, reveal, signature;
   const passage=()=>clamp(1+(scrollY-marks.p)/marks.bridge);
   const redraw=()=>{ if(!frame&&!document.hidden)frame=requestAnimationFrame(loop); };
   // Keep the contact scene at the same progress while the keyboard changes
@@ -2782,11 +2974,12 @@ html:has(#brief[open]){overflow:hidden}
     return {top:scrollY+b.top,left:b.left,w:b.width,h:b.height};
   }
   function measure() {
-    const c=rect(cases), gallery=rect($('.exhibit')), proc=rect(process), first=rect(pin), target=rect(turn), final=rect(finale), end=rect($('.contacts')), mark=rect(wButton);
+    const c=rect(cases), gallery=rect($('.exhibit')), author=rect(about), proc=rect(process), first=rect(pin), target=rect(turn), final=rect(finale), end=rect($('.contacts')), mark=rect(wButton);
     const previousLayout=marks;
     marks={
       depth:$('.screen').offsetWidth*.5,dayTop:dayLayer.offsetTop,
-      c:c.top-parseFloat(getComputedStyle(cases).scrollMarginTop), processHeight:proc.h,duration:proc.top-c.top-gallery.h,
+      c:c.top-parseFloat(getComputedStyle(cases).scrollMarginTop), processHeight:proc.h,duration:author.top-c.top-gallery.h,
+      a:author.top,logoWidth:logo.clientWidth,logoHeight:logo.clientHeight,
       bridge:gallery.h+parseFloat(getComputedStyle(cases).scrollMarginTop),
       p:proc.top,h:first.h,w:first.w,turnX:target.left+target.w*.5,turnY:turn.offsetTop+target.h*.46,
       limit:Math.min(target.w*.92,target.h*.88),f:end.top,tail:end.h-final.h,fh:final.h,
@@ -2797,6 +2990,7 @@ html:has(#brief[open]){overflow:hidden}
     if(previousLayout.w!==marks.w || previousLayout.h!==marks.h || previousLayout.p!==marks.p){
       scroll=scrollY;
       camera=passage();
+      reveal=clamp(1+(scrollY-marks.a)/marks.bridge);
     }
     redraw();
   }
@@ -2896,10 +3090,43 @@ html:has(#brief[open]){overflow:hidden}
       panel.style.setProperty('--shine',(-75+u*150+hoverX*135)+'%');
     }
     const retreat=smooth(0,.71,leave);
-    show.style.opacity=1-smooth(.18,.59,leave);
+    show.style.opacity=1-smooth(.18,.51,leave);
     show.style.transform=retreat===0?'none':
       'perspective(1250px) translate3d('+(-12*retreat)+'%, '+(-9*retreat)+'%,'+(-930*retreat)+'px) rotateY('+(-46*retreat)+'deg) rotateX('+(17*retreat)+'deg)';
     setInert(show,leave>.42);
+  }
+
+  monogram.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    signature=null;
+    logo.classList.remove('rendered');
+  });
+  monogram.addEventListener('webglcontextrestored',()=>{
+    signature=undefined;
+    redraw();
+  });
+  function paintAbout(enter,exit) {
+    const flat=simple();
+    const leave=smooth(.03,.58,exit);
+    const opacity=flat?1:smooth(.19,.51,enter)*(1-leave);
+    if(bio.style.opacity!==String(opacity))bio.style.opacity=opacity;
+    setInert(bio,!flat&&(enter<.65||exit>.33));
+    if(flat){
+      logo.classList.remove('rendered');
+      logo.style.transform=bioCopy.style.transform=bioCopy.style.opacity='';
+      return;
+    }
+    if(!opacity)return;
+    const welcome=smooth(.51,.84,enter);
+    const turn=1-smooth(.16,.88,enter);
+    bioCopy.style.opacity=welcome*(1-smooth(0,.67,leave));
+    bioCopy.style.transform=welcome===1&&!leave?'none':
+      'perspective(1050px) translate3d('+(-9*leave)+'%,'+((1-welcome)*39)+'px,'+(-140*(1-welcome)-230*leave)+'px) rotateY('+(11*leave)+'deg)';
+    logo.style.transform='translate3d('+(narrow.matches?0:-38*turn-65*leave)+'%,'+(narrow.matches?23*turn+32*leave:9*turn)+'%,0)';
+    if(signature&&marks.logoWidth&&marks.logoHeight){
+      signature(marks.logoWidth,marks.logoHeight,enter,leave,clock);
+      logo.classList.add('rendered');
+    }
   }
 
   let startTurn;
@@ -3075,10 +3302,12 @@ html:has(#brief[open]){overflow:hidden}
 
   function loop(now) {
     frame=0;
-    const dt=now-previous>180?16:clamp(now-previous,2,64);previous=now;
+    const elapsed=now-previous;
+    const dt=elapsed>180?16:clamp(elapsed,2,64);previous=now;
     const ease=reduced.matches?1:1-Math.exp(-dt/73);
-    const {h,c,duration,p,f,tail}=marks;
+    const {h,c,duration,a,p,f,tail}=marks;
     if(!h)return;
+    const skippedScreen=Math.abs(scrollY-scroll)>h*.95;
     scroll=clamp(mix(scroll,scrollY,ease),scrollY-80,scrollY+80);
     if(Math.abs(scrollY-scroll)<.12)scroll=scrollY;
     if(!reduced.matches)clock+=dt/1000;
@@ -3088,13 +3317,19 @@ html:has(#brief[open]){overflow:hidden}
     ox=approach(ox,vertical);oy=approach(oy,orbit);
     hot=approach(hot,over);delta=approach(delta,dragX);
     const q=(scroll-p)/h;
-    // Both sticky layers share the same damped camera, including on reversal.
+    // Both sides of each handoff use the same damping, including on reversal.
+    const arrivalGoal=clamp(1+(scrollY-a)/marks.bridge);
+    reveal=simple()||skippedScreen||scrollY<a-1.08*marks.bridge||scrollY>a+.09*h
+      ?arrivalGoal:approach(reveal,arrivalGoal);
     const goal=passage();
-    const bridge=camera=simple()||scrollY<p-1.08*marks.bridge||scrollY>p+.09*h
+    const bridge=camera=simple()||skippedScreen||scrollY<p-1.08*marks.bridge||scrollY>p+.09*h
       ?goal:approach(camera,goal);
-    if(camera!==goal)redraw();
+    if(camera!==goal||reveal!==arrivalGoal)redraw();
+    if(!simple()&&signature===undefined&&scroll>c+duration*.48&&scroll<p){
+      signature=window.monogramStudio(monogram)||null;
+    }
     const procVisible=(bridge>0||scroll>=p-marks.bridge-24)&&scroll<p+marks.processHeight;
-    if(shape===undefined&&scroll>c+duration*.45&&scroll<p+marks.processHeight)
+    if(shape===undefined&&scroll>a-.12*h&&scroll<p+marks.processHeight)
       shape=renderer('#metal',window.silverStudio,pin);
     if(!procVisible&&scroll<p&&!simple()){pin.style.opacity=0;setInert(pin,true)}
     const runway=marks.fh*.68;
@@ -3109,12 +3344,15 @@ html:has(#brief[open]){overflow:hidden}
       cloud=renderer('#particles',window.starsStudio,finale);
       wButton.inert=!cloud;
     }
-    if(scroll>c-innerHeight-12&&(scroll<p+2||bridge<1)) {
+    if(scroll>c-innerHeight-12&&(scroll<a+2||!simple()&&(reveal<1||show.style.opacity!=='0'))) {
       const target=simple()||requested==="gallery"?manualPage:clamp((scrollY-c)/duration*2,0,2);
-      deck.advance(target,dt,!simple()&&(bridge>.62||scroll<c-innerHeight*.45));
+      // Account for missed frames mid-turn, without counting idle time as motion.
+      const stepMs=deck.value===deck.goal?dt:clamp(elapsed,2,250);
+      deck.advance(target,stepMs,!simple()&&(skippedScreen||reveal>.62||scroll<c-innerHeight*.45));
       const amount=deck.value;
-      paintCase(amount+delta,simple()?0:bridge);
+      paintCase(amount+delta,simple()?0:reveal);
     }
+    paintAbout(reveal,bridge);
     if(procVisible){
       const target=simple()||requested==="steps"?manualStep:clamp(((scrollY-p)/h-.05)/.61,0,3);
       phase.advance(target,dt,!simple()&&(q<-.26||q>2.32));
@@ -3134,7 +3372,8 @@ html:has(#brief[open]){overflow:hidden}
       : arrival===0||arrival>=1?'none':'translateY('+(-27*(1-arrival))+'svh) perspective(1000px) translateZ('+(-3070*(1-arrival)**2)+'px) rotateX('+(1-arrival)*18+'deg)';
     pricing.style.opacity=1-smooth(.04,.93,fold);
     setInert(pricing,fold>.32);
-    if(Math.abs(scrollY-scroll)>.02||ox!==vertical||oy!==orbit||hot!==over||hoverX!==pointerX||hoverY!==pointerY||delta!==dragX||(deck.value!==deck.goal&&scroll>c-innerHeight-12&&scroll<p+2)||(procVisible&&phase.value!==phase.goal)||
+    if(Math.abs(scrollY-scroll)>.02||ox!==vertical||oy!==orbit||hot!==over||hoverX!==pointerX||hoverY!==pointerY||delta!==dragX||(deck.value!==deck.goal&&scroll>c-innerHeight-12&&scroll<a+2)||(procVisible&&phase.value!==phase.goal)||
+      (!simple()&&signature&&reveal>.19&&bridge<.58)||
       (!reduced.matches&&(procVisible&&(simple()||q<2.82)||finalVisible)))redraw();
   }
   window.addEventListener('scroll',redraw,{passive:true});
@@ -3147,7 +3386,7 @@ html:has(#brief[open]){overflow:hidden}
   for (const query of [reduced,narrow,short])query.addEventListener('change',measure);
   document.fonts.ready.then(measure);
   const observer=new ResizeObserver(measure);
-  [cases,process,pin,dayLayer,finale,$('.contacts')].forEach(el=>observer.observe(el));
+  [cases,about,logo,process,pin,dayLayer,finale,$('.contacts')].forEach(el=>observer.observe(el));
   for (const key of ['#metal','#particles']){
     const el=$(key);
     el.addEventListener('webglcontextlost',event=>{
