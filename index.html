@@ -899,6 +899,9 @@ html:has(#legal[open]){overflow:hidden}
 @media(max-width:760px){.legal-links{gap:0 12px;font-size:12px}.legal-links span{display:none}.finale footer{gap:10px}.finale footer .brand{display:none}.finale footer .up{font-size:12px}.legal-links button:first-of-type{width:100%;text-align:left}}
 .faq{pointer-events:auto;display:grid;grid-template-columns:37% 1fr;gap:5%;padding-block:clamp(60px,8vw,140px) 5svh}
 .faq h2{font-size:clamp(34px,4.3vw,86px);line-height:1.04;letter-spacing:-.06em}
+@media(min-width:851px) and (min-height:600px){
+  .faq-intro { align-self:start; position:sticky; top:calc(var(--bar) + 18px) }
+}
 .faq-object {
   position:relative; width:83%; aspect-ratio:1; margin:clamp(32px,3.8vw,76px) auto 0;
   pointer-events:none; mix-blend-mode:multiply;
@@ -913,6 +916,9 @@ html:has(#legal[open]){overflow:hidden}
   transform:rotate(22deg);
 }
 .faq-reflection img { width:100%; height:100% }
+.faq-reflection canvas { display:block; width:100%; height:100% }
+.faq-reflection.rendered { transform:none; mix-blend-mode:normal }
+.faq-reflection.rendered img,.faq-reflection.rendered::after { display:none }
 .faq-reflection::after {
   content:""; position:absolute; inset:0;
   background:linear-gradient(112deg,transparent 35%,#fff5 47%,#fffc 49%,#d1ebff55 51%,transparent 60%);
@@ -934,7 +940,7 @@ html:has(#legal[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
   .faq-object.waiting .faq-sculpture { opacity:0 }
   .faq-object.in-view .faq-sculpture { animation:faq-arrive 1.15s var(--ease) }
-  .in-view .faq-reflection { animation:faq-float 7s ease-in-out infinite }
+  .in-view .faq-reflection:not(.rendered) { animation:faq-float 7s ease-in-out infinite }
   .in-view .faq-reflection::after { animation:faq-shine 1.65s .22s ease-in-out }
 }
 @keyframes faq-arrive {
@@ -989,6 +995,12 @@ html:has(#legal[open]){overflow:hidden}
 html:has(#brief[open]){overflow:hidden}
 #brief{width:min(580px,94vw);max-width:none;max-height:90dvh;padding:0 clamp(18px,4vw,36px) 25px;color:#f7f9fc;background:linear-gradient(135deg,#182032,#0e1119 70%);border:1px solid #ffffff30;border-radius:26px;overscroll-behavior:contain;color-scheme:dark;scroll-padding-top:80px}
 #brief::backdrop{background:#050814b8;backdrop-filter:blur(8px)}
+@media(prefers-reduced-motion:no-preference){
+  #brief[open]{animation:brief-enter .42s cubic-bezier(.2,.8,.25,1)}
+  #brief[open]::backdrop{animation:brief-shade .32s ease-out}
+}
+@keyframes brief-enter{from{opacity:0;transform:translateY(22px) scale(.96)}}
+@keyframes brief-shade{from{opacity:0}}
 .brief-head,.brief-row,#channels a,.picks label{display:flex;align-items:center;gap:10px}
 .brief-head,.brief-row{justify-content:space-between}
 .brief-head{position:sticky;top:0;background:#161d2d;z-index:1;margin-inline:calc(-1 * clamp(18px,4vw,36px));padding:16px clamp(18px,4vw,36px)}
@@ -1450,15 +1462,6 @@ html:has(#brief[open]){overflow:hidden}
   glass.removeAttribute('fetchpriority');
   ornament.querySelector('.faq-reflection').append(glass);
   ornament.hidden = false;
-  if ('IntersectionObserver' in window) {
-    ornament.classList.add('waiting');
-    const visibility = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && entry.intersectionRatio < .18) return;
-      ornament.classList.toggle('waiting', !entry.isIntersecting);
-      ornament.classList.toggle('in-view', entry.isIntersecting);
-    }, {threshold:[0, .18]});
-    visibility.observe(ornament);
-  }
   const meta = get('meta[name=theme-color]');
   let menuOpen = false;
   function showMenu(show) {
@@ -1679,7 +1682,9 @@ html:has(#brief[open]){overflow:hidden}
         quote={type,text:(Number(count)?'Дополнительные страницы — '+count+'\n':'')+'Предварительная стоимость — '+byId('total').textContent};
       }else return;
     }
-    displayQuote();edit();box.showModal();box.scrollTop=0;
+    displayQuote();edit();
+    if(!usePrice)box.dispatchEvent(new Event('fromcontacts'));
+    box.showModal();box.scrollTop=0;
   }
   byId('with-price').onclick=()=>open(true);
   byId('start-brief').onclick=()=>open(false);
@@ -2101,11 +2106,7 @@ html:has(#brief[open]){overflow:hidden}
     vec2 ndc=actual.xy*vec2(view.z,view.w)*6.;
     gl_Position=vec4(ndc+view.xy*lens, lens*1.36-8.6, lens);
   }`;
-  const fs = `
-  precision highp float;
-  varying vec3 vNormal, vPoint;
-  varying float vLight, vEdge;
-  uniform vec2 angle;
+  const lighting = `
   float bar(float d,float w,float blur) {
     return 1.-smoothstep(w,w+blur,abs(d));
   }
@@ -2122,7 +2123,13 @@ html:has(#brief[open]){overflow:hidden}
     sky += vec3(.52,.72,1.)*bar(side+.25,.13,.08)*bar(h-.14,.22,.1);
     sky += vec3(.35,.21,.7)*bar(h+.64,.018,.07);
     return sky;
-  }
+  }`;
+  const fs = `
+  precision highp float;
+  varying vec3 vNormal, vPoint;
+  varying float vLight, vEdge;
+  uniform vec2 angle;
+  ${lighting}
   void main() {
     vec3 n=normalize(vNormal);
     vec3 v=normalize(vec3(0.,0.,6.)-vPoint);
@@ -2176,6 +2183,136 @@ html:has(#brief[open]){overflow:hidden}
     }
     return {gl,clear,attribute,uniform:key=>gl.getUniformLocation(prog,key)};
   };
+  // A continuous tube around a trefoil, with an independent moving light.
+  function knotStudio(canvas){
+    const vertex=`
+      attribute vec2 uv;
+      uniform vec3 pose;
+      varying vec3 normal, position;
+      varying vec2 rib;
+      mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+      vec3 turn(vec3 p){
+        p.yz=rot(pose.x)*p.yz;
+        p.xz=rot(pose.y)*p.xz;
+        p.xy=rot(pose.z)*p.xy;
+        return p;
+      }
+      void main(){
+        float u=uv.x;
+        vec3 c=vec3(sin(u)+2.*sin(2.*u),cos(u)-2.*cos(2.*u),-.94*sin(3.*u));
+        vec3 tangent=normalize(vec3(cos(u)+4.*cos(2.*u),-sin(u)+4.*sin(2.*u),-2.82*cos(3.*u)));
+        vec3 side=normalize(cross(tangent,vec3(0.,0.,1.)));
+        rib=vec2(cos(uv.y),sin(uv.y));
+        normal=turn(side*rib.x+cross(tangent,side)*rib.y);
+        position=turn(c)+.71*normal;
+        float w=14.-position.z;
+        gl_Position=vec4((position.xy+vec2(0.,.04))*3.48,-position.z,w);
+      }`;
+    const fragment=`
+      precision highp float;
+      varying vec3 normal,position;
+      varying vec2 rib;
+      uniform vec2 light;
+      ${lighting}
+      void main(){
+        vec3 n=normalize(normal);
+        vec3 v=normalize(vec3(0.,0.,14.)-position);
+        vec3 r=reflect(-v,n);
+        float rim=1.-abs(dot(n,v));
+        float depth=smoothstep(-1.6,1.3,position.z);
+        float ridge=sin(atan(rib.y,rib.x)*32.);
+        float band=r.x*.64+r.y*.32+.25*r.z+position.x*.17-light.x;
+        vec3 silver=studio(r)*.70+vec3(.31,.38,.50)+.14*r.y;
+        silver=mix(silver,vec3(.09,.24,.70),.62*bar(r.y+.57,.06,.14));
+        silver+=.045*ridge*(1.-rim)+vec3(.34,.5,.75)*rim*rim;
+        silver*=.61+.46*depth;
+        silver+=light.y*vec3(.78,.93,1.)*(bar(band,.03,.07)+.48*bar(band-.19,.06,.23));
+        silver-=.19*smoothstep(.71,1.,rim);
+        gl_FragColor=vec4(1.13*(1.-exp(-1.35*silver)),1.);
+      }`;
+    const program=window.studioGL(canvas,vertex,fragment);
+    if(!program)return;
+    const {gl,attribute,uniform,clear}=program;
+    const uv=[],idx=[],rows=224,cols=48;
+    for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+      uv.push(2*Math.PI*i/rows,2*Math.PI*j/cols);
+      if(i&&j){
+        const k=i*(cols+1)+j,a=k-cols-1;
+        idx.push(a-1,a,k,k,k-1,a-1);
+      }
+    }
+    attribute('uv',2,uv);
+    gl.enable(gl.DEPTH_TEST);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+    const pose=uniform('pose'),light=uniform('light');
+    return (size,time,angle,flash)=>{
+      clear(size,size,Math.min(2,920/size));
+      gl.uniform3f(pose,.18+.12*Math.sin(time)+.35*Math.sin(angle),angle+.25+.1*Math.sin(time*.7),.68+.12*Math.cos(time*.65)+angle*.22);
+      gl.uniform2f(light,flash*3.4-1.7,Math.sin(Math.PI*flash));
+      gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
+    };
+  }
+  function setupFAQ(){
+    const el=document.querySelector('.faq-object'),shell=el.querySelector('.faq-reflection');
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    const canvas=document.createElement('canvas');
+    let draw,visible=false,frame=0,last=0,time=0,angle=0,target=0,speed=0,flash=0;
+    function tick(now){
+      frame=0;
+      if(!visible||reduce.matches||!draw)return;
+      const dt=Math.min(.05,(now-last)/1000);
+      last=now;
+      time+=dt*.85;
+      const gap=angle-target, decay=Math.exp(-dt*6), force=speed+6*gap;
+      angle=target+(gap+force*dt)*decay;
+      speed=(speed-6*force*dt)*decay;
+      flash=Math.min(1,flash+dt*.85);
+      draw(shell.clientWidth,time,angle,flash);
+      frame=requestAnimationFrame(tick);
+    }
+    function sync(){
+      cancelAnimationFrame(frame);
+      if(!visible||reduce.matches){
+        shell.classList.remove('rendered');
+        canvas.remove();
+        return;
+      }
+      if(draw===undefined)draw=knotStudio(canvas)||null;
+      if(!draw)return;
+      shell.append(canvas);
+      shell.classList.add('rendered');
+      last=performance.now();
+      frame=requestAnimationFrame(tick);
+    }
+    canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();draw=null;canvas.remove();shell.classList.remove('rendered');
+    });
+    canvas.addEventListener('webglcontextrestored',()=>{draw=undefined;sync()});
+    reduce.addEventListener('change',sync);
+    el.classList.add('waiting');
+    new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting&&entry.intersectionRatio<.18)return;
+      visible=entry.isIntersecting;
+      el.classList.toggle('waiting',!visible);
+      el.classList.toggle('in-view',visible);
+      if(visible)flash=0;
+      sync();
+    },{threshold:[0,.18]}).observe(el);
+    document.querySelectorAll('.faq details').forEach(item=>item.addEventListener('toggle',()=>{
+      if(!item.open||reduce.matches||!visible)return;
+      target=angle+2.1;
+      flash=0;
+      if(!draw){
+        shell.querySelector('img').animate([
+          {transform:'perspective(650px) rotateY(0)'},
+          {transform:'perspective(650px) rotateY(36deg) rotateX(-20deg)',filter:'brightness(1.45)'},
+          {transform:'perspective(650px) rotateY(0)'}
+        ],{duration:1100,easing:'ease-in-out'});
+      }
+    }));
+  }
+  setupFAQ();
   window.silverStudio=canvas=>{
     const shader=window.studioGL(canvas,vs,fs);
     if(!shader)return;
@@ -2386,6 +2523,34 @@ html:has(#brief[open]){overflow:hidden}
     ],{duration:285,easing:'cubic-bezier(.16,.76,.32,1)'});
   }
   const redraw=()=>{ if(!frame&&!document.hidden)frame=requestAnimationFrame(loop); };
+  // Keep the contact scene at the same progress while the keyboard changes
+  // viewport units. Stop anchoring immediately on intentional navigation.
+  const brief=$('#brief');
+  let contactProgress=null, releaseTimer;
+  function releaseContacts(){
+    clearTimeout(releaseTimer);
+    contactProgress=null;
+  }
+  brief.addEventListener('fromcontacts',()=>{
+    releaseContacts();
+    contactProgress=simple()?1:clamp((scrollY-marks.f)/Math.max(1,marks.tail));
+  });
+  function restoreContacts(){
+    if(contactProgress===null)return;
+    const bottom=document.documentElement.scrollHeight-innerHeight;
+    const y=bottom-(simple()?0:(1-contactProgress)*marks.tail);
+    if(Math.abs(scrollY-y)>1)scrollTo({top:y,behavior:'instant'});
+  }
+  brief.addEventListener('close',()=>{
+    if(contactProgress===null)return;
+    measure();
+    releaseTimer=setTimeout(releaseContacts,850);
+  });
+  for(const name of ['wheel','touchstart','pointerdown','keydown','popstate']){
+    window.addEventListener(name,()=>{
+      if(!brief.open)releaseContacts();
+    },{passive:true});
+  }
   function rect(el) {
     const b=el.getBoundingClientRect();
     return {top:scrollY+b.top,left:b.left,w:b.width,h:b.height};
@@ -2400,6 +2565,7 @@ html:has(#brief[open]){overflow:hidden}
       limit:Math.min(target.w*.92,target.h*.88),f:end.top,tail:end.h-final.h,fh:final.h,
       starX:mark.left+mark.w*.5,starY:mark.top-final.top+mark.h*.5,r:Math.min(mark.w*.42,mark.h*.52)
     };
+    restoreContacts();
     scroll=scrollY;
     camera=passage();
     redraw();
@@ -2705,7 +2871,8 @@ html:has(#brief[open]){overflow:hidden}
       shape=renderer('#metal',window.silverStudio,pin);
     if(!procVisible&&scroll<p&&!simple()){pin.style.opacity=0;pin.inert=true}
     const runway=marks.fh*.68;
-    const targetFlight=simple()?1:clamp((scrollY-f+runway)/(tail+runway));
+    const targetFlight=simple()?1:contactProgress!==null?
+      (contactProgress*tail+runway)/(tail+runway):clamp((scrollY-f+runway)/(tail+runway));
     flight=flight===undefined||simple()||scrollY<f-.87*marks.fh?targetFlight:
       Math.abs(targetFlight-flight)<.00015?targetFlight:mix(flight,targetFlight,1-Math.exp(-dt/92));
     if(flight!==targetFlight)redraw();
