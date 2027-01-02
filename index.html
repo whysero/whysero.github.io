@@ -926,6 +926,62 @@ html:has(#legal[open]){overflow:hidden}
 .skills p{padding:16px 0;border-top:1px solid #ffffff30;color:#e3eaf7}
 .skills .solid{background:#f6f8ff;color:#090a0d;margin-top:16px}
 @media(max-width:700px){.needs,.skills{grid-template-columns:1fr;gap:16px}.skills h2{margin-bottom:10px}.needs article{padding:22px}.services h2{font-size:clamp(33px,9vw,54px)}}
+
+.bar .brand{grid-area:1/3;justify-self:end}
+.bar .contact-link{grid-area:1/1;justify-self:start}
+.bar nav{grid-area:1/2}
+.intro-veil{position:fixed;inset:0;height:100dvh;background:#f7f9fc;pointer-events:none;z-index:5}
+#header:has(.intro-veil) .brand{position:relative;z-index:6}
+@media(max-width:760px){
+  .bar .menu-button{grid-area:1/1}
+  .bar .contact-link{grid-area:1/2}
+  .bar{grid-template-columns:1fr auto 1fr}
+}
+.needs p:last-of-type{padding:16px 0 0;margin-top:auto;border-top:1px solid #ffffff21;color:#f2f6ff}
+.needs a{margin-top:20px;align-self:start;color:#aecfff;padding:6px 0}
+.needs a:hover,.quick:hover{text-decoration:underline}
+.skills b,.project-copy b{font-weight:550;color:white}
+.pricing h2{margin-bottom:16px}
+.price-note{max-width:42em;margin-bottom:32px;font-size:clamp(16px,1.3vw,22px)}
+.finale .contact-details p{margin:14px 0 20px;max-width:31em}
+#start-brief{color:var(--ink);background:white;min-height:48px;font-size:16px}
+.direct{font-size:15px;margin:24px 0 10px;color:#c3ccdc}
+html:has(#brief[open]){overflow:hidden}
+#brief{width:min(580px,94vw);max-width:none;max-height:90dvh;padding:0 clamp(18px,4vw,36px) 25px;color:#f7f9fc;background:linear-gradient(135deg,#182032,#0e1119 70%);border:1px solid #ffffff30;border-radius:26px;overscroll-behavior:contain;color-scheme:dark;scroll-padding-top:80px}
+#brief::backdrop{background:#050814b8;backdrop-filter:blur(8px)}
+.brief-head,.brief-row,#channels a,.picks label{display:flex;align-items:center;gap:10px}
+.brief-head,.brief-row{justify-content:space-between}
+.brief-head{position:sticky;top:0;background:#161d2d;z-index:1;margin-inline:calc(-1 * clamp(18px,4vw,36px));padding:16px clamp(18px,4vw,36px)}
+#brief h2{font-size:clamp(25px,5vw,36px);letter-spacing:-.05em}
+#close-brief{font-size:26px;width:40px;height:40px;border-radius:50%;background:#ffffff12;flex:none}
+#brief p,.quick,#estimate{color:#c3ccdc;font-size:15px;margin:14px 0}
+#brief fieldset{border:none;padding:0}
+#brief label,#brief fieldset{font-size:16px}
+#brief :is(input:not([type=checkbox]),textarea,select){display:block;font:inherit;width:100%;margin:7px 0 16px;padding:12px 14px;border:1px solid #ffffff38;background:#0b0f18;color:white;border-radius:14px;resize:vertical}
+#brief textarea::placeholder,#brief input::placeholder{color:#abb4c6}
+#brief .button{background:#f7f9fc;color:var(--ink);min-height:46px;font-size:16px}
+#draft>.button{width:100%}
+.picks,.brief-row{display:flex;flex-wrap:wrap;gap:8px}
+.picks{margin:8px 0 16px}
+.picks label,#channels a{border:1px solid #ffffff30;border-radius:24px;padding:10px 13px;cursor:pointer}
+.picks label:has(:checked),#channels a:hover{background:#a6c5ff22;border-color:#a6c5ff}
+.picks input{width:16px;height:16px;accent-color:#aecfff;margin:0}
+#channels .service{width:20px;height:20px;fill:currentColor}
+#channels a{justify-content:center;flex:auto}
+.quick{display:block;text-align:center;margin:20px 0 0}
+#estimate{white-space:pre-line;color:#aecfff}
+#review label{display:block;margin-top:12px}
+#edit{padding:10px 0;text-decoration:underline}
+@media(max-height:740px),(max-width:760px){
+  .finale .contact-details p{margin:8px 0 12px;font-size:15px}
+  .direct{margin:12px 0 8px;font-size:14px}
+  .finale .messengers{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .finale .messengers a{font-size:14px;gap:6px;padding:12px}
+  .finale .messengers .icon{display:none}
+  .finale .contact-details h2{font-size:clamp(32px,8vw,52px)}
+}
+@media(max-width:380px){.finale .messengers a{font-size:13px;padding:12px 7px}}
+
 </style>
 
 </head>
@@ -965,6 +1021,33 @@ html:has(#legal[open]){overflow:hidden}
       <button class="menu-button small-only" type="button" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false"><span></span><span></span></button>
     </div>
   </header>
+  <script>
+    (() => {
+      if(location.hash || scrollY || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const logo=document.querySelector('#header .brand svg');
+      const veil=document.createElement('div');
+      veil.className='intro-veil';
+      logo.closest('header').append(veil);
+      const rect=logo.getBoundingClientRect();
+      const center='translate('+(innerWidth/2-rect.x-rect.width/2)+'px,'+(innerHeight/2-rect.y-rect.height/2)+'px)';
+      const scale=Math.min(4,innerWidth*.34/rect.width);
+      const flight=logo.animate([
+        {transform:center+' scale('+scale*.74+')',opacity:0,easing:'ease-out'},
+        {transform:center+' scale('+scale+')',opacity:1,offset:.34},
+        {transform:center+' scale('+scale+')',opacity:1,offset:.46,easing:'cubic-bezier(.68,0,.16,1)'},
+        {transform:'none',opacity:1,offset:.96},
+        {transform:'none',opacity:1}
+      ],3000);
+      const fade=veil.animate([{opacity:1,offset:.55},{opacity:0}],3000);
+      const events=['pointerdown','wheel','keydown','resize','scroll','pagehide'];
+      function finish(){
+        events.forEach(name=>removeEventListener(name,finish));
+        veil.remove(); flight.cancel(); fade.cancel();
+      }
+      flight.onfinish=finish;
+      events.forEach(name=>addEventListener(name,finish,{passive:true}));
+    })();
+  </script>
 
   <main>
     <section class="intro" aria-labelledby="name">
@@ -1004,31 +1087,38 @@ html:has(#legal[open]){overflow:hidden}
             <h3>Рассказывать об услуге и получать заявки</h3>
             <p>На лендинге покажу, кому подходит услуга и что входит в цену. Добавлю кнопку связи.</p>
             <p>Клиент сможет сразу написать вам в мессенджере и обсудить заказ.</p>
+            <a href="#price" data-rate="landing">Рассчитать лендинг ↘</a>
           </article>
           <article>
             <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M26 13c0 7-10 16-10 16S6 20 6 13a10 10 0 0 1 20 0Z"/><circle cx="16" cy="13" r="3.5"/></svg>
             <h3>Собрать всё о бизнесе в одном месте</h3>
             <p>На сайте-визитке размещу услуги, часы работы, контакты и схему проезда.</p>
             <p>Вместо нескольких сообщений вы отправите одну ссылку.</p>
+            <a href="#price" data-rate="card">Рассчитать сайт-визитку ↘</a>
           </article>
           <article>
             <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4"/><circle cx="11" cy="12" r="2"/><path d="m4 24 7-6 4 3 7-8 7 8"/></svg>
             <h3>Показать меню или портфолио</h3>
             <p>Разделю меню по категориям или соберу фотографии работ в альбомы с описаниями.</p>
             <p>Гости смогут выбрать блюда до визита, а заказчики — оценить ваш стиль.</p>
+            <a href="#price" data-rate="card">Рассчитать сайт-визитку ↘</a>
           </article>
           <article>
             <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="4"/><path d="M10 3v6m12-6v6M4 13h24m-17 7 3 3 7-7"/></svg>
             <h3>Принимать записи онлайн</h3>
             <p>Добавлю на сайт выбор услуги, даты и времени.</p>
             <p>Клиент сможет записаться прямо на сайте, даже когда вы заняты.</p>
+            <a href="#price" data-rate="booking">Рассчитать сайт с записью ↘</a>
           </article>
         </div>
       </section>
       <section class="skills" aria-labelledby="skills-title">
-        <h2 id="skills-title">Что я могу</h2>
+        <h2 id="skills-title">Что может быть на вашем сайте</h2>
         <div>
-          <p>Разработаю лендинг, сайт-визитку, сайт с онлайн-записью или интернет-магазин с каталогом и корзиной.</p>
+          <p><b>Услуги и преимущества.</b> Посетитель поймёт, что входит в предложение и чем вы отличаетесь.</p>
+          <p><b>Галерея или меню.</b> По фотографиям можно оценить работы, а по категориям — быстро найти нужное блюдо.</p>
+          <p><b>Контакты и форма обращения.</b> Клиент сможет написать в мессенджер или оставить заявку.</p>
+          <p><b>Онлайн-запись.</b> Клиент выберет услугу, дату и время.</p>
           <p>Адаптирую страницы под телефоны, планшеты и компьютеры.</p>
           <p>Опубликую сайт на хостинге и подключу ваш домен.</p>
           <a class="button solid" href="#contacts">Обсудить проект <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
@@ -1075,19 +1165,19 @@ html:has(#legal[open]){overflow:hidden}
                 <article >
                   <p class="category"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> Любимый проект</p>
                   <h3>ЛИНИЯ</h3>
-                  <p>Для бренда «ЛИНИЯ» сделал интерактивную витрину городских сумок. Покупатель может выбрать цвет, повернуть сумку на 360° и заглянуть внутрь, чтобы оценить вместимость.</p>
+                  <p><b>Задача</b> — показать сумки «ЛИНИЯ» со всех сторон.<br><b>Решение</b> — витрина с выбором цвета и обзором на 360°.<br><b>Деталь</b> — можно заглянуть внутрь и оценить вместимость.</p>
                   <a class="visit" href="https://liniya-whysero.vercel.app/" target="_blank" rel="noopener noreferrer">Открыть сайт <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
                 </article>
                 <article inert>
                   <p class="category">Кофейня в Ясногорске</p>
                   <h3>Тихий час</h3>
-                  <p>В название кофейни встроил часы, которые показывают время в Ясногорске. Под фотогалереей — меню по категориям и афиша встреч, от книжного клуба до обмена растениями.</p>
+                  <p><b>Задача</b> — помочь гостям спланировать визит.<br><b>Решение</b> — галерея, меню по категориям и афиша встреч.<br><b>Деталь</b> — часы в названии показывают время Ясногорска.</p>
                   <a class="visit" href="https://tikhiy-chas-whysero.vercel.app/" target="_blank" rel="noopener noreferrer">Открыть сайт <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
                 </article>
                 <article inert>
                   <p class="category">Свадебное агентство</p>
                   <h3>Вместе</h3>
-                  <p>Через фотоальбомы и истории трёх пар показал стиль красноярского агентства. В разделе услуг расписал, что входит в стоимость.</p>
+                  <p><b>Задача</b> — показать стиль агентства из Красноярска.<br><b>Решение</b> — фотоальбомы и истории трёх пар.<br><b>Деталь</b> — в разделе услуг видно, что входит в стоимость.</p>
                   <a class="visit" href="https://vmeste-vercel-steel.vercel.app/" target="_blank" rel="noopener noreferrer">Открыть сайт <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
                 </article>
               </div>
@@ -1133,6 +1223,7 @@ html:has(#legal[open]){overflow:hidden}
     <section class="wrap pricing" id="price" aria-labelledby="price-heading">
       <div class="estimate">
       <h2 id="price-heading">Стоимость сайта</h2>
+      <p class="price-note">Предварительная цена зависит от типа сайта и количества дополнительных страниц.</p>
       <form class="calculator" id="calculator">
         <fieldset>
           <legend class="sr-only">Выберите тип сайта</legend>
@@ -1148,10 +1239,10 @@ html:has(#legal[open]){overflow:hidden}
           </label>
           <label class="choice">
             <input type="radio" name="type" id="booking" value="14000" data-upper="19000">
-            <span class="option"><strong>Сайт с онлайн-записью</strong><span>Клиент выбирает услугу, удобную дату и время.</span><span class="deadline">Срок разработки — до месяца</span></span>
+            <span class="option"><strong>Сайт с онлайн-записью</strong><span>Для услуг по записи. Клиент выбирает услугу, дату и время.</span><span class="deadline">Срок разработки — до месяца</span></span>
             <span class="cost">14 000–19 000 ₽</span>
           </label>
-          <label class="choice"><input type="radio" name="type" id="shop" value="24000"><span class="option"><strong>Интернет-магазин</strong><span>Каталог товаров, корзина и оформление заказа.</span><span class="deadline">Срок разработки — 1–2 месяца</span></span><span class="cost">от 24 000 ₽</span></label>
+          <label class="choice"><input type="radio" name="type" id="shop" value="24000"><span class="option"><strong>Интернет-магазин</strong><span>Для продажи товаров онлайн. Каталог, корзина и оформление заказа.</span><span class="deadline">Срок разработки — 1–2 месяца</span></span><span class="cost">от 24 000 ₽</span></label>
           <div class="extra">
             <label for="pages" class="option"><strong>Дополнительные страницы</strong><span>+1 000 ₽ за страницу</span></label>
             <div class="stepper">
@@ -1183,7 +1274,7 @@ html:has(#legal[open]){overflow:hidden}
             <div class="breakdown"><span id="count">Доп. страницы × 0</span><span id="extras">0 ₽</span></div>
           </div>
           <div class="bill-actions">
-            <a href="https://t.me/m/rImX-RobOTUy" target="_blank" rel="noopener noreferrer" class="button solid">Обсудить в Telegram <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <button type="button" class="button solid" id="with-price" aria-haspopup="dialog">Подготовить заявку ↗</button>
             <button type="button" id="copy" aria-label="Скопировать расчёт" title="Скопировать расчёт"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
             <div id="feedback" role="status"></div>
           </div>
@@ -1199,6 +1290,9 @@ html:has(#legal[open]){overflow:hidden}
     <section class="wrap faq" id="faq" aria-labelledby="questions">
       <h2 id="questions">Частые вопросы</h2>
       <div>
+        <details><summary>Что подготовить к обсуждению?</summary><p>Расскажите о своём деле и покажите сайты, которые вам нравятся. Вместе определим, какие страницы и функции нужны.</p></details>
+        <details><summary>Если текстов и фотографий пока нет?</summary><p>Опишите задачу своими словами. В заявке можно указать, каких материалов пока нет.</p></details>
+        <details><summary>Можно написать, если я ещё не выбрал тип сайта?</summary><p>Да. Выберите «Пока не знаю» или напишите мне напрямую. Начнём с того, что ваши клиенты должны суметь сделать на сайте.</p></details>
         <details><summary>Можно ли заказать правки?</summary><p>Да, я вношу правки в течение двух недель после запуска сайта.</p></details>
         <details><summary>Можно ли самостоятельно редактировать сайт?</summary><p>Да, вы получите исходный код и сможете самостоятельно менять содержимое и оформление сайта.</p></details>
         <details><summary>Как происходит оплата?</summary><p>Вы оплачиваете работу после того, как я передам вам все файлы сайта и исходный код.</p></details>
@@ -1213,7 +1307,9 @@ html:has(#legal[open]){overflow:hidden}
           <button type="button" class="burst" aria-label="Рассыпать и собрать логотип whysero" title="Рассыпать логотип"></button>
           <div class="contact-details">
           <h2 id="contact-heading">Обсудим проект?</h2>
-          <p>Напишите мне в удобном мессенджере.</p>
+          <p>Демо-версия бесплатно. Оплата после передачи всех файлов сайта и исходного кода.</p>
+          <button type="button" class="button solid" id="start-brief" aria-haspopup="dialog">Подготовить заявку ↗</button>
+          <div class="direct">Или напишите напрямую</div>
           <div class="messengers">
           <a href="https://wa.me/79284048093?s=t" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg class="service" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
           <a href="https://t.me/whysero" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><svg class="service" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-telegram"/></svg>Telegram<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
@@ -1233,6 +1329,31 @@ html:has(#legal[open]){overflow:hidden}
       </div>
     </section>
   </main>
+  <dialog id="brief" aria-labelledby="brief-title">
+    <div class="brief-head"><h2 id="brief-title">О проекте</h2><button type="button" aria-label="Закрыть заявку" id="close-brief">×</button></div>
+    <form id="draft" autocomplete="off">
+      <p>Все поля необязательны. Не указывайте личные данные.</p>
+      <label>Какой сайт нужен?
+        <select id="format"><option value="">Пока не знаю</option></select>
+      </label>
+      <div id="estimate" hidden></div>
+      <label>Чем вы занимаетесь?<input id="business" maxlength="90" placeholder="Например, открываю кофейню"></label>
+      <fieldset><legend>Что должно быть на сайте?</legend>
+        <div class="picks"><label><input type="checkbox" value="Услуги">Услуги</label><label><input type="checkbox" value="Контакты">Контакты</label><label><input type="checkbox" value="Галерея">Галерея</label><label><input type="checkbox" value="Меню">Меню</label><label><input type="checkbox" value="Форма обращения">Форма обращения</label><label><input type="checkbox" value="Онлайн-запись">Онлайн-запись</label></div>
+      </fieldset>
+      <label>Своими словами<textarea id="custom" maxlength="200" rows="2" placeholder="Что посетитель сможет сделать на сайте?"></textarea></label>
+      <label>Комментарий<textarea id="note" maxlength="160" rows="2" placeholder="Например, какие материалы уже есть"></textarea></label>
+      <button class="button solid">Проверить сообщение →</button>
+    </form>
+    <div id="review" hidden>
+      <label>Текст сообщения<textarea id="letter" rows="8" readonly></textarea></label>
+      <div class="brief-row"><button id="edit">Изменить</button><button id="copy-letter" class="button solid">Скопировать</button></div>
+      <p role="status" id="copy-status"></p>
+      <p>Telegram и WhatsApp получат текст в ссылке при открытии. Для VK скопируйте сообщение и вставьте его в диалог. Я получу заявку, только когда вы сами нажмёте «Отправить» в мессенджере.</p>
+      <div class="brief-row" id="channels"></div>
+    </div>
+    <a class="quick" href="https://t.me/m/rImX-RobOTUy" target="_blank" rel="noopener noreferrer">Написать в Telegram без заявки ↗</a>
+  </dialog>
   <dialog id="legal" aria-labelledby="legal-title" lang="ru">
     <header class="legal-head"><strong id="legal-title">whysero</strong><form method="dialog"><button autofocus aria-label="Закрыть документ">×</button></form></header>
     <article id="privacy">
@@ -1241,7 +1362,7 @@ html:has(#legal[open]){overflow:hidden}
       <h3>Посещение сайта</h3>
       <p>Для загрузки страницы браузер передаёт серверу IP-адрес, адрес запрошенного ресурса, сведения о браузере и устройстве. При посещении сайта на github.io сервис GitHub Pages регистрирует и хранит IP-адрес посетителя в целях безопасности, даже если посетитель не вошёл в аккаунт GitHub. Подробнее об обработке данных и сроках хранения см. в <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">политике GitHub</a>.</p>
       <h3>Расчёт цены</h3>
-      <p>Калькулятор работает в браузере. При копировании расчёт попадает в буфер обмена устройства. Код сайта не отправляет выбранные параметры разработчику и не запрашивает имя, телефон или почту.</p>
+      <p>Калькулятор и форма заявки работают в браузере. Сайт не сохраняет черновик на сервере и не отправляет его разработчику. При копировании текст попадает в буфер обмена. При открытии Telegram или WhatsApp из предпросмотра текст передаётся сервису в адресе ссылки и может остаться в истории браузера. Для VK вы вставляете текст самостоятельно. Разработчик получит сообщение только после отправки в мессенджере. При копировании расчёт попадает в буфер обмена устройства. Код сайта не отправляет выбранные параметры разработчику и не запрашивает имя, телефон или почту.</p>
       <h3>Переписка и заказ</h3>
       <p>Если вы пишете разработчику, ему могут быть доступны ваше имя, идентификатор профиля, номер телефона, текст и вложения. Передавайте только то, что нужно для обсуждения проекта. Не отправляйте пароли и чужие персональные данные.</p>
       <p>Разработчик получает, просматривает, хранит и уточняет эти сведения для подготовки договора по вашей инициативе и исполнения заказа. Основание — пункт 5 части 1 статьи 6 Федерального закона № 152-ФЗ. Для выполнения обязанностей, установленных законом, применяется пункт 2 той же части.</p>
@@ -1404,6 +1525,7 @@ html:has(#legal[open]){overflow:hidden}
     get('#base').textContent = quote(0);
     get('#extras').textContent = money(extra);
     get('#total').textContent = total;
+    calculator.dataset.extraPages = count;
     calculator.dispatchEvent(new CustomEvent('quotation',{detail:{kind:selected.id,count}}));
     summary = ['Здравствуйте! Хочу обсудить сайт.', type + ' — ' + quote(0),
       'Дополнительные страницы — ' + count + ' × 1 000 ₽',
@@ -1460,6 +1582,84 @@ html:has(#legal[open]){overflow:hidden}
   box.addEventListener('click',e=>{if(e.target===box)box.close()});
   addEventListener('hashchange',()=>openDoc(location.hash.slice(1)));
   openDoc(location.hash.slice(1));
+})();
+
+
+;(() => {
+  const byId=id=>document.getElementById(id);
+  const box=byId('brief'), form=byId('draft'), review=byId('review');
+  const format=byId('format'), estimate=byId('estimate'), letter=byId('letter');
+  let quote=null, touched=false, changed=false;
+  for(const radio of document.querySelectorAll('#calculator [name=type]')){
+    format.add(new Option(radio.labels[0].querySelector('strong').textContent,radio.id));
+  }
+  byId('calculator').addEventListener('input',()=>changed=true);
+  document.querySelectorAll('[data-rate]').forEach(a=>a.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+    const radio=byId(a.dataset.rate);
+    if(!radio.checked && (!changed || confirm('Изменить тип сайта в расчёте? Количество дополнительных страниц сохранится.')))radio.click();
+  },true));
+  function displayQuote(){
+    estimate.hidden=!quote || quote.type!==format.value;
+    estimate.textContent=estimate.hidden?'':quote.text;
+  }
+  format.onchange=()=>{touched=true;displayQuote()};
+  function edit(){
+    form.hidden=false; review.hidden=true;
+    byId('brief-title').textContent='О проекте';
+    box.scrollTop=0;
+    if(box.open)format.focus({preventScroll:true});
+  }
+  function open(usePrice){
+    if(usePrice){
+      const type=document.querySelector('#calculator :checked').id;
+      if(format.value===type || (!touched && !quote) || confirm('Заменить тип сайта в заявке и добавить текущий расчёт? Остальные ответы сохранятся.')){
+        format.value=type;
+        const count=byId('calculator').dataset.extraPages;
+        quote={type,text:(Number(count)?'Дополнительные страницы — '+count+'\n':'')+'Предварительная стоимость — '+byId('total').textContent};
+      }else return;
+    }
+    displayQuote();edit();box.showModal();box.scrollTop=0;
+  }
+  byId('with-price').onclick=()=>open(true);
+  byId('start-brief').onclick=()=>open(false);
+  byId('close-brief').onclick=()=>box.close();
+  byId('edit').onclick=edit;
+  const links=[...document.querySelectorAll('.finale .messengers a')].map(a=>{
+    const link=a.cloneNode(true);
+    link.querySelector('.icon').remove();
+    byId('channels').append(link);
+    return link;
+  });
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const features=[...form.querySelectorAll('input:checked')].map(el=>el.value);
+    const field=(id,label)=>byId(id).value.trim() && label+byId(id).value.trim();
+    letter.value=['Здравствуйте! Хочу обсудить проект.',format.value?'Тип сайта — '+format.selectedOptions[0].text:'Пока не знаю, какой сайт выбрать.',
+      !estimate.hidden && estimate.textContent,field('business','Моё дело — '),features.length && 'На сайте нужны: '+features.join(', '),
+      field('custom','Задача: '),field('note','Комментарий: ')].filter(Boolean).join('\n');
+    for(const a of links){
+      if(a.hostname==='vk.ru')continue;
+      const url=new URL(a.href);
+      url.search='';
+      url.searchParams.set('text',letter.value);
+      a.href=url.href;
+    }
+    byId('brief-title').textContent='Ваше сообщение';
+    byId('copy-status').textContent='';
+    form.hidden=true;review.hidden=false;box.scrollTop=0;
+    letter.focus({preventScroll:true});
+  };
+  byId('copy-letter').onclick=async()=>{
+    const status=byId('copy-status');
+    try{
+      await navigator.clipboard.writeText(letter.value);
+      status.textContent='Текст скопирован.';
+    }catch{
+      letter.focus();letter.select();
+      status.textContent='Скопируйте выделенный текст вручную.';
+    }
+  };
 })();
 
 
