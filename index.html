@@ -899,6 +899,54 @@ html:has(#legal[open]){overflow:hidden}
 @media(max-width:760px){.legal-links{gap:0 12px;font-size:12px}.legal-links span{display:none}.finale footer{gap:10px}.finale footer .brand{display:none}.finale footer .up{font-size:12px}.legal-links button:first-of-type{width:100%;text-align:left}}
 .faq{pointer-events:auto;display:grid;grid-template-columns:37% 1fr;gap:5%;padding-block:clamp(60px,8vw,140px) 5svh}
 .faq h2{font-size:clamp(34px,4.3vw,86px);line-height:1.04;letter-spacing:-.06em}
+.faq-object {
+  position:relative; width:83%; aspect-ratio:1; margin:clamp(32px,3.8vw,76px) auto 0;
+  pointer-events:none; mix-blend-mode:multiply;
+}
+.faq-sculpture {
+  position:absolute; inset:0; perspective:960px;
+  background:radial-gradient(ellipse 37% 3.5% at 50% 97%,#254b984d,transparent 100%),
+             radial-gradient(closest-side,#e0ebff,transparent);
+}
+.faq-reflection {
+  position:absolute; inset:0 2% 4%; overflow:hidden; mix-blend-mode:multiply;
+  transform:rotate(22deg);
+}
+.faq-reflection img { width:100%; height:100% }
+.faq-reflection::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(112deg,transparent 35%,#fff5 47%,#fffc 49%,#d1ebff55 51%,transparent 60%);
+  mix-blend-mode:screen; transform:translateX(-100%);
+}
+.faq-sculpture::before,.faq-sculpture::after {
+  content:""; position:absolute; width:9%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(ellipse 30% 16% at 32% 21%,#fff,transparent),
+    radial-gradient(circle at 45% 36%,#ffffffb0 18%,#e0efff47 43%,#7599da94 68%,#fff 77%);
+  box-shadow:inset 1px 1px 3px #fff, inset -2px -2px 6px #457de257;
+}
+.faq-sculpture::before { top:4%; left:2% }
+.faq-sculpture::after { top:76%; right:1%; width:5.5% }
+@media(max-width:850px){
+  .faq-intro { display:flex; align-items:center; justify-content:space-between; gap:14px }
+  .faq-object { flex:none; width:clamp(86px,22vw,154px); margin:0 3% 0 0 }
+  .faq h2 { font-size:clamp(34px,6.6vw,48px) }
+}
+@media(prefers-reduced-motion:no-preference){
+  .faq-object.waiting .faq-sculpture { opacity:0 }
+  .faq-object.in-view .faq-sculpture { animation:faq-arrive 1.15s var(--ease) }
+  .in-view .faq-reflection { animation:faq-float 7s ease-in-out infinite }
+  .in-view .faq-reflection::after { animation:faq-shine 1.65s .22s ease-in-out }
+}
+@keyframes faq-arrive {
+  from { opacity:0; transform:translateY(12%) scale(.78) rotate(-15deg) }
+  60% { opacity:1 }
+  to { opacity:1; transform:none }
+}
+@keyframes faq-float {
+  0%,100% { transform:rotate(22deg) }
+  50% { transform:translateY(-3%) rotate(16deg) rotateY(-7deg) }
+}
+@keyframes faq-shine { to { transform:translateX(100%) } }
 .faq details{border-top:1px solid var(--line)}
 .faq details:last-child{border-bottom:1px solid var(--line)}
 .faq summary{display:flex;align-items:center;justify-content:space-between;gap:18px;cursor:pointer;list-style:none;padding:1.15em 0;font-size:clamp(18px,1.65vw,32px);font-weight:550;line-height:1.23;letter-spacing:-.035em}
@@ -1280,7 +1328,12 @@ html:has(#brief[open]){overflow:hidden}
       </div>
     </section>
     <section class="wrap faq" id="faq" aria-labelledby="questions">
-      <h2 id="questions">Частые вопросы</h2>
+      <div class="faq-intro">
+        <h2 id="questions">Частые вопросы</h2>
+        <div class="faq-object" aria-hidden="true" hidden>
+          <div class="faq-sculpture"><div class="faq-reflection"></div></div>
+        </div>
+      </div>
       <div>
         <details><summary>Что подготовить к обсуждению?</summary><p>Расскажите о своём деле и покажите сайты, которые вам нравятся. Вместе определим, какие страницы и функции нужны.</p></details>
         <details><summary>Если текстов и фотографий пока нет?</summary><p>Опишите задачу своими словами. В заявке можно указать, каких материалов пока нет.</p></details>
@@ -1391,6 +1444,21 @@ html:has(#brief[open]){overflow:hidden}
   const menu = get('.menu-button');
   const nav = get('#navigation');
   const services = get('.services');
+  // Reuse the hero texture, including in the single-file build.
+  const ornament = get('.faq-object');
+  const glass = get('.daylight .art img').cloneNode(false);
+  glass.removeAttribute('fetchpriority');
+  ornament.querySelector('.faq-reflection').append(glass);
+  ornament.hidden = false;
+  if ('IntersectionObserver' in window) {
+    ornament.classList.add('waiting');
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && entry.intersectionRatio < .18) return;
+      ornament.classList.toggle('waiting', !entry.isIntersecting);
+      ornament.classList.toggle('in-view', entry.isIntersecting);
+    }, {threshold:[0, .18]});
+    visibility.observe(ornament);
+  }
   const meta = get('meta[name=theme-color]');
   let menuOpen = false;
   function showMenu(show) {
