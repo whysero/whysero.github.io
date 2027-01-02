@@ -667,6 +667,10 @@ body { overflow-x:clip }
 }
 .about-mark svg { position:absolute; width:70%; transform:rotate(-8deg) }
 .about-mark canvas { position:absolute; width:100%; height:100% }
+.about-pin:not([inert]) .about-mark.rendered canvas {
+  pointer-events:auto; touch-action:pan-y pinch-zoom;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
 .about-mark.rendered svg,.about-mark:not(.rendered) canvas { visibility:hidden }
 @media(max-width:760px) {
   .about-layout { grid-template-columns:100%; max-width:500px; row-gap:1svh }
@@ -1470,7 +1474,7 @@ html:has(#brief[open]){overflow:hidden}
         <div class="wrap about-layout">
           <div class="about-copy">
             <h2 id="about-title">Обо мне</h2>
-            <p>Привет, я Лев. В интернете меня можно найти под ником whysero. Я сам разрабатываю сайты и общаюсь с заказчиками напрямую. Если у вас пока есть только идея, расскажите, чем вы занимаетесь. Вместе разберёмся, что ваши клиенты должны суметь сделать на сайте.</p>
+            <p>Я Лев. В интернете меня можно найти под ником whysero. Я сам разрабатываю сайты и общаюсь с заказчиками напрямую. Если у вас пока есть только идея, расскажите, чем вы занимаетесь. Вместе разберёмся, что ваши клиенты должны суметь сделать на сайте.</p>
             <a class="button solid" href="https://t.me/whysero" target="_blank" rel="noopener noreferrer" aria-label="Написать мне в Telegram">
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-telegram"/></svg>Написать мне
             </a>
@@ -2486,6 +2490,7 @@ html:has(#brief[open]){overflow:hidden}
       attribute vec3 point, normal;
       attribute float piece;
       uniform vec4 pose;
+      uniform vec2 tilt;
       varying vec3 vPoint, vNormal;
       varying vec2 local;
       mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -2508,6 +2513,10 @@ html:has(#brief[open]){overflow:hidden}
         p.y+=join*side*9.+.8*sin(t*.9);
         p.z+=join*(side*12.-14.)-depart*36.;
         p.xy=roll*p.xy; n.xy=roll*n.xy;
+        // Rotate the assembled W and its reflective normals around a common axis.
+        mat2 vertical=rot(tilt.x), horizontal=rot(tilt.y);
+        p.yz=vertical*p.yz; n.yz=vertical*n.yz;
+        p.xz=horizontal*p.xz; n.xz=horizontal*n.xz;
         vNormal=n;
         vPoint=p;
         float lens=118.-p.z;
@@ -2587,10 +2596,11 @@ html:has(#brief[open]){overflow:hidden}
     gl.enable(gl.DEPTH_TEST);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-    const pose=uniform('pose');
-    return (w,h,enter,leave,time)=>{
+    const pose=uniform('pose'),tilt=uniform('tilt');
+    return (w,h,enter,leave,time,pitch,yaw)=>{
       clear(w,h,Math.min(Math.max(1.6,devicePixelRatio),3,1600/w));
       gl.uniform4f(pose,enter,leave,time,w/h);
+      gl.uniform2f(tilt,pitch,yaw);
       gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     };
   };
@@ -2980,6 +2990,7 @@ html:has(#brief[open]){overflow:hidden}
       depth:$('.screen').offsetWidth*.5,dayTop:dayLayer.offsetTop,
       c:c.top-parseFloat(getComputedStyle(cases).scrollMarginTop), processHeight:proc.h,duration:author.top-c.top-gallery.h,
       a:author.top,logoWidth:logo.clientWidth,logoHeight:logo.clientHeight,
+      logoX:logo.offsetLeft+logo.clientWidth/2,logoY:logo.offsetTop+logo.clientHeight/2,
       bridge:gallery.h+parseFloat(getComputedStyle(cases).scrollMarginTop),
       p:proc.top,h:first.h,w:first.w,turnX:target.left+target.w*.5,turnY:turn.offsetTop+target.h*.46,
       limit:Math.min(target.w*.92,target.h*.88),f:end.top,tail:end.h-final.h,fh:final.h,
@@ -3096,8 +3107,60 @@ html:has(#brief[open]){overflow:hidden}
     setInert(show,leave>.42);
   }
 
+  // Keep the touch rotation independent of the four pieces' assembly animation.
+  const tau=Math.PI*2;
+  let pitch=0,yaw=0,aimPitch=0,aimYaw=0,grip,returnTimer;
+  function centerLogo(){
+    clearTimeout(returnTimer);
+    if(grip)yaw-=tau*Math.round(yaw/tau);
+    grip=null;
+    aimPitch=aimYaw=0;
+  }
+  bio.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||grip||bio.inert||!signature||reduced.matches)return;
+    clearTimeout(returnTimer);
+    const cy=marks.logoY+(short.matches?marks.a-scrollY:0);
+    aimPitch=.12+.38*Math.tanh((e.clientY-cy)*2/marks.logoHeight);
+    aimYaw=-.22-.66*Math.tanh((e.clientX-marks.logoX)*2/marks.logoWidth);
+  },{passive:true});
+  bio.addEventListener('pointerleave',e=>{
+    if(e.pointerType==='mouse'&&!grip)centerLogo();
+  });
+  monogram.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'||!e.isPrimary||grip||!signature)return;
+    clearTimeout(returnTimer);
+    aimPitch=pitch;
+    aimYaw=yaw;
+    grip={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,dragging:false};
+    monogram.setPointerCapture(e.pointerId);
+  });
+  monogram.addEventListener('pointermove',e=>{
+    if(e.pointerId!==grip?.id)return;
+    const dx=e.clientX-grip.x,dy=e.clientY-grip.y;
+    // Let the browser handle vertical scrolling and pinch zoom.
+    if(!grip.dragging && Math.abs(dx)<Math.max(5,Math.abs(dy)))return;
+    grip.dragging=true;
+    aimYaw=grip.yaw-dx*tau/(marks.logoWidth*.88);
+    aimPitch=clamp(grip.pitch+dy*1.6/marks.logoHeight,-.4,.48);
+  },{passive:true});
+  function releaseLogo(e){
+    if(e.pointerId!==grip?.id)return;
+    grip=null;
+    // Drop complete turns before the scroll transition can scale the angle.
+    const turns=tau*Math.round(aimYaw/tau);
+    yaw-=turns;
+    aimYaw-=turns;
+    returnTimer=setTimeout(centerLogo,900);
+  }
+  monogram.addEventListener('pointerup',releaseLogo);
+  monogram.addEventListener('lostpointercapture',releaseLogo);
+  monogram.addEventListener('pointercancel',e=>{
+    if(e.pointerId===grip?.id)centerLogo();
+  });
+  window.addEventListener('blur',centerLogo);
   monogram.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
+    centerLogo();
     signature=null;
     logo.classList.remove('rendered');
   });
@@ -3105,18 +3168,23 @@ html:has(#brief[open]){overflow:hidden}
     signature=undefined;
     redraw();
   });
-  function paintAbout(enter,exit) {
+  function paintAbout(enter,exit,dt) {
     const flat=simple();
+    if(flat){enter=1;exit=0}
     const leave=smooth(.03,.58,exit);
-    const opacity=flat?1:smooth(.19,.51,enter)*(1-leave);
+    const opacity=smooth(.19,.51,enter)*(1-leave);
     if(bio.style.opacity!==String(opacity))bio.style.opacity=opacity;
     setInert(bio,!flat&&(enter<.65||exit>.33));
-    if(flat){
+    if(reduced.matches){
       logo.classList.remove('rendered');
       logo.style.transform=bioCopy.style.transform=bioCopy.style.opacity='';
       return;
     }
-    if(!opacity)return;
+    if(!opacity||flat&&(scroll+innerHeight<marks.a||scroll>marks.p)){
+      if(grip||aimPitch||aimYaw)centerLogo();
+      pitch=yaw=0;
+      return;
+    }
     const welcome=smooth(.51,.84,enter);
     const turn=1-smooth(.16,.88,enter);
     bioCopy.style.opacity=welcome*(1-smooth(0,.67,leave));
@@ -3124,7 +3192,12 @@ html:has(#brief[open]){overflow:hidden}
       'perspective(1050px) translate3d('+(-9*leave)+'%,'+((1-welcome)*39)+'px,'+(-140*(1-welcome)-230*leave)+'px) rotateY('+(11*leave)+'deg)';
     logo.style.transform='translate3d('+(narrow.matches?0:-38*turn-65*leave)+'%,'+(narrow.matches?23*turn+32*leave:9*turn)+'%,0)';
     if(signature&&marks.logoWidth&&marks.logoHeight){
-      signature(marks.logoWidth,marks.logoHeight,enter,leave,clock);
+      const response=grip?38:(aimPitch||aimYaw?120:215);
+      const ease=1-Math.exp(-dt/response);
+      pitch=mix(pitch,aimPitch,ease);
+      yaw=mix(yaw,aimYaw,ease);
+      const weight=smooth(.72,.97,enter)*(1-smooth(.04,.44,exit));
+      signature(marks.logoWidth,marks.logoHeight,enter,leave,clock,pitch*weight,yaw*weight);
       logo.classList.add('rendered');
     }
   }
@@ -3325,7 +3398,7 @@ html:has(#brief[open]){overflow:hidden}
     const bridge=camera=simple()||skippedScreen||scrollY<p-1.08*marks.bridge||scrollY>p+.09*h
       ?goal:approach(camera,goal);
     if(camera!==goal||reveal!==arrivalGoal)redraw();
-    if(!simple()&&signature===undefined&&scroll>c+duration*.48&&scroll<p){
+    if(!reduced.matches&&signature===undefined&&scroll>c+duration*.48&&scroll<p){
       signature=window.monogramStudio(monogram)||null;
     }
     const procVisible=(bridge>0||scroll>=p-marks.bridge-24)&&scroll<p+marks.processHeight;
@@ -3352,7 +3425,7 @@ html:has(#brief[open]){overflow:hidden}
       const amount=deck.value;
       paintCase(amount+delta,simple()?0:reveal);
     }
-    paintAbout(reveal,bridge);
+    paintAbout(reveal,bridge,dt);
     if(procVisible){
       const target=simple()||requested==="steps"?manualStep:clamp(((scrollY-p)/h-.05)/.61,0,3);
       phase.advance(target,dt,!simple()&&(q<-.26||q>2.32));
@@ -3373,7 +3446,7 @@ html:has(#brief[open]){overflow:hidden}
     pricing.style.opacity=1-smooth(.04,.93,fold);
     setInert(pricing,fold>.32);
     if(Math.abs(scrollY-scroll)>.02||ox!==vertical||oy!==orbit||hot!==over||hoverX!==pointerX||hoverY!==pointerY||delta!==dragX||(deck.value!==deck.goal&&scroll>c-innerHeight-12&&scroll<a+2)||(procVisible&&phase.value!==phase.goal)||
-      (!simple()&&signature&&reveal>.19&&bridge<.58)||
+      (!reduced.matches&&signature&&(short.matches?scroll+innerHeight>=a&&scroll<=p:reveal>.19&&bridge<.58))||
       (!reduced.matches&&(procVisible&&(simple()||q<2.82)||finalVisible)))redraw();
   }
   window.addEventListener('scroll',redraw,{passive:true});
