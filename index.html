@@ -1030,28 +1030,30 @@ html:has(#legal[open]){overflow:hidden}
 .needs article {
   position:relative; isolation:isolate; overflow:clip;
   border:1px solid #c0d8ff36; border-radius:clamp(20px,2vw,36px);
-  background:radial-gradient(ellipse at 0% 0%,#a7c7ff17,transparent 54%),
-    linear-gradient(125deg,#192337ec,#0e121ed6 76%,#19233ac9);
-  box-shadow:inset 0 1px 0 #e6f4ff24,inset 1px 0 1px #accaff0d,0 12px 28px #00000014;
+  background:linear-gradient(125deg,#192337ec,#0e121ed6 76%,#19233ac9);
+  box-shadow:0 12px 28px #00000014;
   padding:clamp(24px,2.7vw,52px);display:flex;flex-direction:column;
   transition:border-color .4s;
 }
-.needs article::before {
-  content:""; position:absolute; z-index:-1; pointer-events:none;
-  width:78%; height:58%; left:-16%; top:-26%;
-  background:radial-gradient(closest-side,#86b9ff40,transparent);
-  opacity:.45; transition:transform .85s var(--ease),opacity .5s;
-}
-.needs article::after {
-  content:""; position:absolute; height:1px; top:0; left:5%; width:52%; pointer-events:none;
-  background:linear-gradient(90deg,transparent,#eaf5ffab,transparent); transition:transform .85s var(--ease);
+
+/* One diffuse pool across the seams and a slightly stronger layer inside each card. */
+.needs { position:relative; isolation:isolate }
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .needs::before,.needs article::before {
+    content:""; position:absolute; pointer-events:none; z-index:-1;
+    top:0; left:0; width:440px; height:440px; border-radius:50%;
+    background:radial-gradient(closest-side,rgba(161,201,255,.055),transparent);
+    transform:translate3d(var(--lamp-x,-500px),var(--lamp-y,-500px),0) translate(-50%,-50%);
+    opacity:0; transition:opacity .28s ease;
+  }
+  .needs article::before {
+    background:radial-gradient(closest-side,rgba(171,209,255,.115),transparent);
+  }
+  .needs.lit::before,.needs.lit article::before {opacity:1}
 }
 .needs article:focus-within {border-color:#bbd7ff70}
 .needs .icon {transition:transform .5s var(--ease),color .35s}
 @media(hover:hover) and (pointer:fine) {
-  .needs article:hover { border-color:#bbd7ff70 }
-  .needs article:hover::after { transform:translateX(72%) }
-  .needs article:hover::before { transform:translateX(69%); opacity:1 }
   .needs article:hover .icon { transform:perspective(220px) rotateY(-19deg) translateZ(12px); color:#d5e8ff }
 }
 .needs .icon{width:34px;height:34px;color:#a6c5ff;stroke-width:1.45;margin-bottom:clamp(24px,2.5vw,46px)}
@@ -1192,6 +1194,9 @@ html:has(#brief[open]){overflow:hidden}
   to {opacity:1;transform:none}
 }
 
+/* Keep the perspective of the folded calculator inside the viewport in WebKit. */
+.day { overflow-x:clip }
+.services { overflow-x:clip }
 </style>
 
 </head>
@@ -1896,6 +1901,51 @@ html:has(#brief[open]){overflow:hidden}
 })();
 
 
+(() => {
+  const grid = document.querySelector('.needs');
+  const enabled = matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference)');
+  const surfaces = [grid, ...grid.querySelectorAll('article')];
+  let x, y, frame, near = false;
+  function hide() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    x = undefined;
+    grid.classList.remove('lit');
+  }
+  function paint() {
+    frame = 0;
+    const boxes = surfaces.map(el => el.getBoundingClientRect());
+    const b = boxes[0];
+    const distance = Math.hypot(Math.max(0,b.left-x,x-b.right),Math.max(0,b.top-y,y-b.bottom));
+    if (distance > 160) {
+      grid.classList.remove('lit');
+      return;
+    }
+    surfaces.forEach((el,i) => {
+      el.style.setProperty('--lamp-x', (x-boxes[i].left-(i ? 1 : 0))+'px');
+      el.style.setProperty('--lamp-y', (y-boxes[i].top-(i ? 1 : 0))+'px');
+    });
+    grid.classList.add('lit');
+  }
+  function queue() {
+    if (near && enabled.matches && x !== undefined && !frame) frame = requestAnimationFrame(paint);
+  }
+  new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting;
+    if (near) queue(); else grid.classList.remove('lit');
+  }, {rootMargin:'220px'}).observe(grid);
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY;
+    queue();
+  }, {passive:true});
+  window.addEventListener('scroll', queue, {passive:true});
+  window.addEventListener('resize', queue);
+  document.documentElement.addEventListener('pointerleave', hide);
+  window.addEventListener('blur', hide);
+  enabled.addEventListener('change', hide);
+})();
+
 /* The camera approaches one opening in the glass. The shader changes
    the studio light along the way, without loading a video or frame sequence. */
 (() => {
@@ -2122,7 +2172,7 @@ html:has(#brief[open]){overflow:hidden}
     // Mobile browser chrome can resize without changing the sticky stage.
     if(canvas.width!==w)canvas.width=w;
     if(canvas.height!==h)canvas.height=h;
-    current=clamp(scrollY/travel);
+    if (!last) current=clamp(scrollY/travel);
     request();
   }
   function paint(now) {
@@ -2201,8 +2251,9 @@ html:has(#brief[open]){overflow:hidden}
     request();
   });
   canvas.addEventListener('webglcontextrestored',setup);
-  addEventListener('resize',measure);
-  new ResizeObserver(measure).observe(document.querySelector('.services'));
+  // Track the sticky layout, independent of Safari's retracting toolbars.
+  const layout = new ResizeObserver(measure);
+  for (const el of [stage, cases, art, document.querySelector('.services')]) layout.observe(el);
   addEventListener('pageshow',measure);
   reduce.addEventListener('change',()=>{ measure();setup(); });
   addEventListener('scroll',()=>{
@@ -2732,6 +2783,7 @@ html:has(#brief[open]){overflow:hidden}
   }
   function measure() {
     const c=rect(cases), gallery=rect($('.exhibit')), proc=rect(process), first=rect(pin), target=rect(turn), final=rect(finale), end=rect($('.contacts')), mark=rect(wButton);
+    const previousLayout=marks;
     marks={
       depth:$('.screen').offsetWidth*.5,dayTop:dayLayer.offsetTop,
       c:c.top-parseFloat(getComputedStyle(cases).scrollMarginTop), processHeight:proc.h,duration:proc.top-c.top-gallery.h,
@@ -2741,8 +2793,11 @@ html:has(#brief[open]){overflow:hidden}
       starX:mark.left+mark.w*.5,starY:mark.top-final.top+mark.h*.5,r:Math.min(mark.w*.42,mark.h*.52)
     };
     restoreContacts();
-    scroll=scrollY;
-    camera=passage();
+    // A height change confined to the contact scene must not snap the camera.
+    if(previousLayout.w!==marks.w || previousLayout.h!==marks.h || previousLayout.p!==marks.p){
+      scroll=scrollY;
+      camera=passage();
+    }
     redraw();
   }
   function jumpTo(y,duration) {
@@ -2919,7 +2974,7 @@ html:has(#brief[open]){overflow:hidden}
     dayLayer.style.clipPath=flat||p>=2.8?'':p<=2.42?'inset(100%)':
       'circle('+(scale*.665)+'px at '+x+'px '+(y+scrollY-marks.p-h*3)+'px)';
     if(shape===undefined)shape=renderer('#metal',window.silverStudio,pin);
-    if(shape&&day<1){
+    if(shape&&day<1&&enter>0){
       const free=(1-center);
       const spin=reduced.matches?0:Math.sin(clock*.57)*.22;
       shape({w,h,x,y,scale,exit:leave,t:step+smooth(0,.61,leave),
@@ -3020,7 +3075,7 @@ html:has(#brief[open]){overflow:hidden}
 
   function loop(now) {
     frame=0;
-    const dt=now-previous>90?16:clamp(now-previous,2,34);previous=now;
+    const dt=now-previous>180?16:clamp(now-previous,2,64);previous=now;
     const ease=reduced.matches?1:1-Math.exp(-dt/73);
     const {h,c,duration,p,f,tail}=marks;
     if(!h)return;
@@ -3076,14 +3131,14 @@ html:has(#brief[open]){overflow:hidden}
     estimate.style.transformOrigin=fold?'50% 90%':'';
     estimate.style.transform=fold
       ? 'perspective(1350px) translateZ('+(-820*fold)+'px) rotateX('+(26*fold)+'deg) rotateZ('+(-8*fold)+'deg)'
-      : arrival>=1?'none':'translateY('+(-27*(1-arrival))+'svh) perspective(1000px) translateZ('+(-3070*(1-arrival)**2)+'px) rotateX('+(1-arrival)*18+'deg)';
+      : arrival===0||arrival>=1?'none':'translateY('+(-27*(1-arrival))+'svh) perspective(1000px) translateZ('+(-3070*(1-arrival)**2)+'px) rotateX('+(1-arrival)*18+'deg)';
     pricing.style.opacity=1-smooth(.04,.93,fold);
     setInert(pricing,fold>.32);
     if(Math.abs(scrollY-scroll)>.02||ox!==vertical||oy!==orbit||hot!==over||hoverX!==pointerX||hoverY!==pointerY||delta!==dragX||(deck.value!==deck.goal&&scroll>c-innerHeight-12&&scroll<p+2)||(procVisible&&phase.value!==phase.goal)||
       (!reduced.matches&&(procVisible&&(simple()||q<2.82)||finalVisible)))redraw();
   }
   window.addEventListener('scroll',redraw,{passive:true});
-  window.addEventListener('resize',measure);
+  window.addEventListener('resize',()=>{if(contactProgress!==null)restoreContacts()});
   window.addEventListener('pageshow',()=>{
     measure();
     if(location.hash==='#contacts'&&Math.abs(scrollY-marks.f)<3)scrollTo(0,document.documentElement.scrollHeight);
@@ -3092,7 +3147,7 @@ html:has(#brief[open]){overflow:hidden}
   for (const query of [reduced,narrow,short])query.addEventListener('change',measure);
   document.fonts.ready.then(measure);
   const observer=new ResizeObserver(measure);
-  [cases,process,dayLayer,$('.contacts')].forEach(el=>observer.observe(el));
+  [cases,process,pin,dayLayer,finale,$('.contacts')].forEach(el=>observer.observe(el));
   for (const key of ['#metal','#particles']){
     const el=$(key);
     el.addEventListener('webglcontextlost',event=>{
